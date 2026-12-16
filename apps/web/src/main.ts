@@ -62,13 +62,13 @@ function renderHome() {
 function addOffer(container: HTMLElement, offer: Offer, action: (control: HTMLButtonElement) => void) {
   const card = element("article", undefined, "offer card");
   const details = element("div", undefined, "offer-details");
-  const store = element("h3", undefined, "offer-store");
-  const available = element("i", undefined, "ok");
-  available.setAttribute("aria-hidden", "true");
-  if (!offer.held) store.append(available);
-  store.append(document.createTextNode(offer.store));
-  details.append(store, element("p", `${offer.table} · ${offer.partySize}인 · ${formatTime(offer.expiresAt)}까지`, "note muted"));
-  details.append(element("strong", `${offer.benefit.label} · ${money.format(offer.benefit.amountWon)}원`, "bd-gift benefit"));
+  const store = element("p", offer.store, "offer-store");
+  details.append(
+    element("h3", `${offer.partySize}인 자리`, "offer-capacity"),
+    element("p", `매칭요청 ${formatTime(offer.expiresAt)}까지 · ${offer.table}`, "note muted"),
+    store,
+    element("strong", `${offer.benefit.label} · ${money.format(offer.benefit.amountWon)}원`, "bd-gift benefit"),
+  );
   const choose = button("이 혜택 고르기", "accept-request");
   choose.addEventListener("click", () => action(choose));
   card.append(details, choose);
@@ -159,9 +159,30 @@ async function run(role: Role) {
   connection.setAttribute("role", "status");
   hero.append(element("p", labels[role], "hero-label"), element("h1", title[role]), connection);
   const content = element("div", undefined, "content");
-  const map = role === "owner" ? undefined : createSeongsuMap(role === "guest");
-  app.append(hero, content);
-  if (map) hero.after(map.section);
+  const layout = role === "guest" ? element("div", undefined, "guest-layout") : undefined;
+  const guestControls = layout ? element("div", undefined, "guest-toolbar panel") : undefined;
+  const adminFreshness = role === "dashboard" ? element("time", undefined, "dashboard-updated muted") : undefined;
+  if (adminFreshness) hero.append(adminFreshness);
+  let usableMap = false;
+  let showList = false;
+  let partyFilter = "";
+  let selectedOfferId: string | undefined;
+  let redrawGuestControls = () => {};
+  const map = role === "owner" ? undefined : createSeongsuMap(role === "guest", ready => {
+    usableMap = ready;
+    redrawGuestControls();
+  });
+  if (layout && map && guestControls) {
+    guestControls.hidden = true;
+    layout.append(guestControls, map.section, content);
+    app.append(hero, layout);
+  } else {
+    if (map) {
+      content.classList.add("dashboard-layout");
+      content.append(map.section);
+    }
+    app.append(hero, content);
+  }
   const store = await createServerStore(role, online => {
     connection.textContent = online ? "실시간 연결" : "다시 연결 중";
     connection.classList.toggle("offline", !online);
@@ -189,11 +210,17 @@ async function run(role: Role) {
 
   function renderGuest(snapshot: Readonly<Snapshot>): StoreMapEntry[] {
     const current = snapshot.matches.find(match => match.state === "held" || match.state === "arrived");
+    if (map) map.section.hidden = Boolean(current);
+    if (guestControls) guestControls.hidden = Boolean(current);
+    redrawGuestControls = () => {};
     if (current) {
       const section = panel(stateLabels[current.state]);
-      section.append(element("p", `${current.store} · ${current.table}`),
+      section.classList.add("guest-status-panel");
+      section.append(
+        element("p", current.state === "held" ? `${formatTime(current.holdUntil)}까지 도착` : "사장님의 착석 확인을 기다리고 있어요.", current.state === "held" ? "arrival-deadline" : "muted"),
+        element("p", `${current.store} · ${current.table}`),
         element("p", `${current.benefit.label} · ${money.format(current.benefit.amountWon)}원`, "benefit"),
-        element("p", current.state === "held" ? `${formatTime(current.holdUntil)}까지 매장에 도착하세요.` : "사장님의 착석 확인을 기다리고 있어요.", "muted"));
+      );
       if (current.state === "held" && current.arrivalToken) {
         const token = current.arrivalToken;
         const arrival = arrivalPanel(current, (qr, control) => {
@@ -213,25 +240,87 @@ async function run(role: Role) {
       const coupon = panel("혜택 쿠폰");
       coupon.classList.add("coupon");
       coupon.dataset.testid = "benefit-coupon";
-      coupon.append(element("p", latest.store), element("strong", `${latest.benefit.label} · ${money.format(latest.benefit.amountWon)}원`, "benefit"));
+      coupon.append(element("strong", `${latest.benefit.label} · ${money.format(latest.benefit.amountWon)}원`, "benefit coupon-value"),
+        element("p", latest.store), element("p", "매장 직원에게 보여주세요.", "muted"));
       content.append(coupon);
     } else if (latest?.state === "expired") {
       content.append(element("p", "홀드 시간이 끝났어요. 30분 후 다시 요청할 수 있어요.", "panel"));
     }
+    if (map && layout) {
+      const coupon = content.querySelector<HTMLElement>(".coupon");
+      if (coupon) layout.prepend(coupon);
+    }
     const offers = panel("주변 매칭요청");
-    if (snapshot.offers.length === 0) offers.append(element("p", "지금 받은 매칭요청이 없어요.", "muted"));
+    offers.classList.add("guest-offers");
+    const controls = element("div", undefined, "offer-controls");
+    const label = element("label", "인원");
+    label.htmlFor = "guest-party-size";
+    const size = element("select");
+    size.id = label.htmlFor;
+    const sizes = [...new Set([partyFilter, ...snapshot.offers.map(offer => String(offer.partySize))])]
+      .filter(Boolean).sort((a, b) => Number(a) - Number(b));
+    for (const value of ["", ...sizes]) {
+      const option = element("option", value ? `${value}인` : "전체 인원");
+      option.value = value;
+      size.append(option);
+    }
+    size.value = partyFilter;
+    const sizeField = element("div", undefined, "offer-size-field");
+    sizeField.append(label, size);
+    const toggle = button("목록 보기", undefined, true);
+    toggle.setAttribute("aria-controls", "guest-offer-cards");
+    controls.append(sizeField, toggle);
+    const empty = element("p", "지금 받은 매칭요청이 없어요.", "muted");
     const cards = element("div", undefined, "offer-grid");
+    cards.id = "guest-offer-cards";
     const entries = snapshot.offers.map(offer => {
       const card = addOffer(cards, offer, control => {
         const key = acceptKeys.get(offer.id) ?? crypto.randomUUID();
         acceptKeys.set(offer.id, key);
         void act({ type: "accept", id: offer.id, key }, control);
       });
-      return { store: offer.store, element: card };
+      return { offer, store: offer.store, element: card, badge: `${offer.partySize}인`, onSelect: () => {
+        selectedOfferId = offer.id;
+        redrawGuestControls();
+      } };
     });
-    if (snapshot.offers.length > 0) offers.append(cards);
+
+    function filtered() {
+      return entries.filter(entry => !partyFilter || String(entry.offer.partySize) === partyFilter);
+    }
+
+    redrawGuestControls = () => {
+      const options = filtered();
+      const selected = options.find(entry => entry.offer.id === selectedOfferId) ?? options[0];
+      selectedOfferId = selected?.offer.id;
+      const expanded = !usableMap || showList;
+      cards.classList.toggle("featured-offer", !expanded);
+      toggle.hidden = !usableMap || options.length < 2;
+      toggle.textContent = showList ? "선택한 자리 보기" : "목록 보기";
+      toggle.setAttribute("aria-expanded", String(expanded));
+      empty.hidden = options.length > 0;
+      empty.textContent = partyFilter ? "선택한 인원에 맞는 자리가 없어요." : "지금 받은 매칭요청이 없어요.";
+      for (const entry of entries) {
+        const inFilter = !partyFilter || String(entry.offer.partySize) === partyFilter;
+        entry.element.hidden = !inFilter || (!expanded && entry !== selected);
+      }
+    };
+
+    size.addEventListener("change", () => {
+      partyFilter = size.value;
+      redrawGuestControls();
+      map?.update(filtered());
+    });
+    toggle.addEventListener("click", () => {
+      showList = !showList;
+      redrawGuestControls();
+      map?.update(filtered());
+    });
+    guestControls?.replaceChildren(controls);
+    offers.append(empty, cards);
     content.append(offers);
-    return entries;
+    redrawGuestControls();
+    return filtered();
   }
 
   function renderOwner(snapshot: Readonly<Snapshot>) {
@@ -317,10 +406,19 @@ async function run(role: Role) {
   function render(snapshot: Readonly<Snapshot>) {
     stopScanner?.();
     stopScanner = undefined;
+    if (role === "dashboard") {
+      const updatedAt = new Date().toISOString();
+      if (adminFreshness) {
+        adminFreshness.dateTime = updatedAt;
+        adminFreshness.textContent = `마지막 데이터 갱신 ${formatTime(updatedAt)}`;
+      }
+      map?.update(renderDashboard(content, snapshot.matches));
+      return;
+    }
+    layout?.querySelector(":scope > .coupon")?.remove();
     content.replaceChildren();
     if (role === "guest") map?.update(renderGuest(snapshot));
     if (role === "owner") renderOwner(snapshot);
-    if (role === "dashboard") map?.update(renderDashboard(content, snapshot.matches));
   }
 
   render(await store.getSnapshot());
