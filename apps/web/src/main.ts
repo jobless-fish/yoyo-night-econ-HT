@@ -64,8 +64,8 @@ function addOffer(container: HTMLElement, offer: Offer, action: (control: HTMLBu
   const details = element("div", undefined, "offer-details");
   const store = element("p", offer.store, "offer-store");
   details.append(
-    element("h3", `${offer.partySize}인 자리`, "offer-capacity"),
-    element("p", `매칭요청 ${formatTime(offer.expiresAt)}까지 · ${offer.table}`, "note muted"),
+    element("h3", `${offer.partySize}인 자리`, "offer-capacity data-value"),
+    element("p", `매칭요청 ${formatTime(offer.expiresAt)}까지 · ${offer.table}`, "offer-meta muted data-value"),
     store,
     element("strong", `${offer.benefit.label} · ${money.format(offer.benefit.amountWon)}원`, "bd-gift benefit"),
   );
@@ -162,7 +162,7 @@ async function run(role: Role) {
   const content = element("div", undefined, "content");
   const layout = role === "guest" ? element("div", undefined, "guest-layout") : undefined;
   const guestControls = layout ? element("div", undefined, "guest-toolbar panel") : undefined;
-  const adminFreshness = role === "dashboard" ? element("time", undefined, "dashboard-updated muted") : undefined;
+  const adminFreshness = role === "dashboard" ? element("time", undefined, "dashboard-updated muted data-value") : undefined;
   if (adminFreshness) hero.append(adminFreshness);
   let usableMap = false;
   let showList = false;
@@ -218,7 +218,7 @@ async function run(role: Role) {
       const section = panel(stateLabels[current.state]);
       section.classList.add("guest-status-panel");
       section.append(
-        element("p", current.state === "held" ? `${formatTime(current.holdUntil)}까지 도착` : "사장님의 착석 확인을 기다리고 있어요.", current.state === "held" ? "arrival-deadline" : "muted"),
+        element("p", current.state === "held" ? `${formatTime(current.holdUntil)}까지 도착` : "사장님의 착석 확인을 기다리고 있어요.", current.state === "held" ? "arrival-deadline data-value" : "muted"),
         element("p", `${current.store} · ${current.table}`),
         element("p", `${current.benefit.label} · ${money.format(current.benefit.amountWon)}원`, "benefit"),
       );
@@ -241,7 +241,7 @@ async function run(role: Role) {
       const coupon = panel("혜택 쿠폰");
       coupon.classList.add("coupon");
       coupon.dataset.testid = "benefit-coupon";
-      coupon.append(element("strong", `${latest.benefit.label} · ${money.format(latest.benefit.amountWon)}원`, "benefit coupon-value"),
+      coupon.append(element("strong", `${latest.benefit.label} · ${money.format(latest.benefit.amountWon)}원`, "benefit coupon-value data-value"),
         element("p", latest.store), element("p", "매장 직원에게 보여주세요.", "muted"));
       content.append(coupon);
     } else if (latest?.state === "expired") {

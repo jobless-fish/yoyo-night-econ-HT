@@ -86,19 +86,29 @@ input, select { background: var(--yoyo-color-surface); color: var(--yoyo-color-t
 video { max-width: 100%; border-radius: var(--yoyo-radius-card); }
 details.panel > summary { cursor: pointer; }
 .qr-panel img, .qr-panel code { display: block; margin-top: var(--yoyo-space-2); }
-.dashboard-metric { background: var(--yoyo-color-accent); color: var(--yoyo-color-accent-text); }
-.dashboard-metric strong { line-height: 1.1; font-size: 3rem; font-variant-numeric: tabular-nums; }
+/* Live operations: emphasize the newest completed match and keep earlier rows quiet. */
+.data-value { font-variant-numeric: tabular-nums; }
 .dashboard-feed { min-width: 0; }
-/* 운영 프로토타입의 실시간 피드 헤더와 실제 착석 행 */
-.feed-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.375rem 0.75rem; }
-.tabsum { color: var(--yoyo-color-muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
-.feed-list { display: grid; gap: var(--yoyo-space-2); }
-.fr { display: grid; grid-template-columns: 1.875rem minmax(0, 1fr) auto; align-items: center; gap: 0.625rem; padding: 0.375rem 0.625rem; border-radius: 0.875rem; font-size: 0.875rem; line-height: 1.35; border: 1px solid transparent; }
-.fr.real { background: var(--yoyo-color-accent); border-color: #ffd6c7; }
-.feed-mark { display: grid; place-items: center; min-height: 1.875rem; border-radius: var(--yoyo-radius-control); background: #e6f3ee; color: #176248; font-weight: 800; }
-.feed-details { display: flex; align-items: center; flex-wrap: wrap; gap: var(--yoyo-space-1) var(--yoyo-space-2); overflow-wrap: anywhere; }
-.feed-details .status-chip { background: #fff; }
-.feed-item time { color: var(--yoyo-color-muted); font-variant-numeric: tabular-nums; }
+.feed-list { display: grid; gap: var(--yoyo-space-1); }
+.feed-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--yoyo-space-2);
+  padding: var(--yoyo-space-3);
+  border-bottom: 1px solid var(--yoyo-color-border);
+  font-size: 0.875rem;
+}
+.feed-item:last-child { border-bottom-color: transparent; }
+.feed-latest {
+  background: var(--yoyo-color-accent);
+  border-bottom-color: transparent;
+  border-inline-start: 2px solid var(--yoyo-color-action);
+  border-radius: var(--yoyo-radius-control);
+}
+.feed-details { display: grid; gap: var(--yoyo-space-1); overflow-wrap: anywhere; }
+.feed-source, .feed-item time { color: var(--yoyo-color-muted); font-size: 0.8125rem; }
+.feed-state { font-weight: 750; }
 @media (max-width: 24rem) {
   .header-inner { gap: var(--yoyo-space-2); }
   .brand { gap: var(--yoyo-space-2); }
@@ -126,7 +136,7 @@ details.panel > summary { cursor: pointer; }
 .seongsu-map { margin-bottom: var(--yoyo-space-4); }
 .seongsu-map-canvas { height: clamp(13rem, 42vw, 21rem); border-radius: var(--yoyo-radius-control); overflow: hidden; }
 .map-store-button { justify-self: start; font-size: 0.875rem; }
-.feed-item .map-store-button { grid-column: 2 / -1; }
+.feed-item .map-store-button { grid-column: 1 / -1; }
 .map-selected { outline: 2px solid var(--yoyo-color-focus); outline-offset: 2px; }
 
 .map-location-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--yoyo-space-2); }
@@ -166,13 +176,22 @@ details.panel > summary { cursor: pointer; }
 }
 .map-capacity-pin[aria-pressed="true"] { background: var(--yoyo-color-action); color: var(--yoyo-color-on-action); }
 .dashboard-layout { grid-template-columns: minmax(0, 1fr); align-items: start; }
-.dashboard-summary { display: flex; gap: var(--yoyo-space-3); flex-wrap: wrap; }
-.dashboard-summary .dashboard-metric { flex: 1 1 10rem; }
-.dashboard-metric-secondary { background: var(--yoyo-color-surface); color: var(--yoyo-color-text); }
-.dashboard-metric-secondary time { font-size: 2rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.dashboard-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--yoyo-space-2) var(--yoyo-space-4);
+  padding-block: var(--yoyo-space-3);
+}
+.dashboard-metric {
+  display: flex;
+  align-items: baseline;
+  gap: var(--yoyo-space-3);
+}
+.dashboard-metric strong { font-size: 1.375rem; line-height: 1.2; }
 .dashboard-updated { flex-basis: 100%; font-size: 0.875rem; }
-.feed-state { font-weight: 750; }
-.feed-details > strong { flex-basis: 100%; }
+.offer-meta { font-size: 0.875rem; }
 @media (min-width: 48rem) {
   .guest-layout { grid-template-columns: minmax(0, 1fr) minmax(18rem, .85fr); align-items: start; }
   .guest-toolbar, .guest-layout > .coupon { grid-column: 1 / -1; }
