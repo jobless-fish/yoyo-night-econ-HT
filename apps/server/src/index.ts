@@ -12,7 +12,7 @@ const port = Number(process.env.PORT ?? "3000");
 const host = process.env.HOST ?? "127.0.0.1";
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
 
-const publicOrigin = process.env.PUBLIC_ORIGIN && new URL(process.env.PUBLIC_ORIGIN).origin;
+const publicOrigin = process.env.PUBLIC_ORIGIN ? new URL(process.env.PUBLIC_ORIGIN).origin : undefined;
 const external = !["localhost", "127.0.0.1", "::1"].includes(host);
 if (external && (process.env.YOYO_PUBLIC_DEMO !== "1" || !publicOrigin?.startsWith("https://") ||
     !process.env.YOYO_SESSION_KEY || Buffer.byteLength(process.env.YOYO_SESSION_KEY) < 32)) {
