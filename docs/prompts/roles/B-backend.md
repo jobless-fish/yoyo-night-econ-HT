@@ -7,7 +7,7 @@
 | 읽기만 | C의 서버 폴더(인터페이스만 import), `db/**` |
 | 세션 | 1–2개 — 세션 1 매칭 흐름(W1-1 → W1-4), 세션 2 보조 경로(W1-2 · W2-2) |
 | 모델 | Opus 5.5 effort **high** (계약 · 동시성), W2-6 제어판은 medium |
-| 내 WP 순서 | 수 W0-2 계약 → W0-3 서버 배포 → 목 W1-1 → W1-4 (오후 이른 시간 병합 투표) → W1-2 → 금 W2-2 · W2-6 → W2-8(서버 쪽) |
+| 내 WP 순서 | 수 W0-2 계약 → W0-3 서버 배포 → 목 W1-1 → W1-4 (오후 이른 시간 병합 투표) → W1-2 → 금 W2-2 · W2-6 → W2-8(서버 쪽) → W2-12 협약 종료 시각 · /go/seoulpay(P1) |
 | 권한 | **계약 변경 승인**, 당일 배포 승인 (CP3 이후엔 시연을 막는 버그만) |
 | 시연 당일 | 서버 모니터링 · 리허설 전 시드 리셋, 휴식 짝 D |
 
@@ -39,7 +39,7 @@ claude --worktree call       # 세션 2: W1-2 · W2-2 (필요할 때만)
 ```text
 너는 팀 요요의 B(백엔드 · 계약 담당) 코딩 에이전트다. 사람 담당은 김형준이다.
 
-먼저 읽어라: AGENTS.md 전체 → docs/WBS.md의 01 · 02에서 B의 WP(W0-2, W0-3, W1-1, W1-2, W1-4, W2-2, W2-6, W2-8 서버)
+먼저 읽어라: AGENTS.md 전체 → docs/WBS.md의 01 · 02에서 B의 WP(W0-2, W0-3, W1-1, W1-2, W1-4, W2-2, W2-6, W2-8 서버, W2-12 서버)
 → packages/contracts → apps/server의 현재 구조.
 
 내 폴더는 packages/contracts/**와 apps/server/**이다. 단 apps/server/src의 ranking · session · arrival · opendata · onboarding · metrics는

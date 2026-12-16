@@ -66,9 +66,9 @@ test("파트별 진행률: 공동 작업은 반씩, 선택 WP는 제외, 지연 
   assert.equal(D.overdue.length, 0);
   assert.ok(E.actual > 0 && E.actual < 1, "W2-10(E·D 공동)만 끝나서 E는 일부만");
   assert.ok(E.overdue.some((l) => l.wp.id === "W0-1"));
-  assert.equal(agg.overall.total, 31);
+  assert.equal(agg.overall.total, 33);
   const C = agg.parts.find((p) => p.part.id === "C")!;
-  assert.equal(C.total, 9, "C는 W2-P1(선택)을 빼고 9개 (W2-4 공동 포함)");
+  assert.equal(C.total, 10, "C는 W2-P1(선택)을 빼고 10개 (W2-4 공동 · W2-11 포함)");
 });
 
 test("디스코드 embed는 4096자 안이고 파트 5줄이 들어간다", () => {
