@@ -33,3 +33,17 @@ WebSocket은 `/ws?role=...`에서 같은 오리진의 서명 쿠키를 확인하
 2. 시연 상태 갱신 신호와 제품용 WS 이벤트 모델. 외부 트래픽 검증 전 서버는 단일 프로세스로 운용한다.
 3. 실제 매장 권한, 영업 시간·상권 종료 시각, 실측 도보 시간, 선택 가능한 혜택 종류·조건, 다점포 추천 및 사업자 인증 연결.
 4. 취소·재발급·이의 신청, 착석 후 테이블 해제와 수수료·지표 기록 정책. 현재 시연은 금액할인과 가상 매장 한 곳의 핵심 경로에 한정된다.
+
+## W0-5 외부 데이터 프록시
+
+| 조회 | 시연 API | 제공처 | 서버 환경 변수 |
+| --- | --- | --- | --- |
+| 성수 혼잡도 | GET `/api/open-data/crowd` | [서울시 실시간 도시데이터 OA-21285](https://data.seoul.go.kr/dataList/OA-21285/A/1/datasetView.do), 성수카페거리 | `SEOUL_OPEN_DATA_KEY`, 필요 시 HTTPS `SEOUL_CITYDATA_BASE_URL` |
+| 음식점 인허가 | POST `/api/open-data/restaurant-license` · `{ name, roadAddress }` | [서울시 인허가 카탈로그](https://data.seoul.go.kr/dataList/OA-16094/S/1/datasetView.do)가 연결하는 [행정안전부 원본 API 15154916](https://www.data.go.kr/data/15154916/openapi.do) | `MOIS_RESTAURANT_API_KEY` |
+| 사업자 상태 | POST `/api/open-data/business-status` · `{ businessNumber }` | [국세청 상태조회 15081808](https://www.data.go.kr/data/15081808/openapi.do) | `NTS_BUSINESS_STATUS_API_KEY` |
+
+세 응답은 `source: "live" | "demo"`, 출처, 조회 시각(`checkedAt`), 제공처 관측·갱신 시각(`observedAt`)을 전달한다. 서울 혼잡도는 5분간 캐시하고 관측값이 15분 경과하면 `stale: true`로 표시한다. 관측 시각이 없는 시연값의 `observedAt`은 `null`이다. 미설정·장애·호출 제한 시 `source: "demo"`와 사유를 함께 전달한다. 인허가 또는 사업자 상태를 확인할 수 없으면 `unverified`로 처리한다. WBS 시연 매장과 사업자번호 `123-45-67890`은 명시적으로 시연 값으로 응답한다.
+
+인허가와 사업자 조회는 사장님 세션을 요구한다. 현재 공개 심사 세션은 사업자 인증 없이 만들 수 있어 미리보기에서 이 두 공급처의 실제 조회는 비활성화한다. 실제 키 확인은 루프백에만 바인딩한 서버에서 진행하고, 사업자 로그인과의 연결은 W2-4에서 구현한다.
+
+키 값은 채팅이나 저장소에 적지 않는다. GitHub Actions를 사용할 경우 저장소 **Settings → Secrets and variables → Actions → New repository secret**에서 이름별로 PM이 등록하고, 실행하는 백엔드 프로세스에는 별도로 같은 이름의 서버 환경 변수로 주입한다. 기본 CI는 공급처 대역 응답을 사용하므로 키가 필요 없다. 서울 문서의 호스트·포트는 HTTPS 연결이 확인된 환경에서만 사용한다. 기본 주소에서 TLS 연결이 되지 않으면 실제 키를 평문으로 보내지 않고, 운영팀이 제공한 HTTPS 연결 경로를 검증할 때까지 시연 값으로 처리한다.

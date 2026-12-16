@@ -3,9 +3,11 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
-import { api } from "../../../packages/contracts/index.ts";
+import { api, openDataApi } from "../../../packages/contracts/index.ts";
 import { createMatchingRepository } from "./matching/repository.ts";
 import { json, matchingRoutes } from "./matching/routes.ts";
+import { createOpenDataProviders } from "./opendata/providers.ts";
+import { openDataRoutes } from "./opendata/routes.ts";
 import { createSessionSigner } from "./session/routes.ts";
 
 const port = Number(process.env.PORT ?? "3000");
@@ -30,6 +32,14 @@ function changed() {
 }
 
 const route = matchingRoutes(repository, signer, changed, publicOrigin);
+const openData = openDataRoutes(createOpenDataProviders({
+  seoulKey: process.env.SEOUL_OPEN_DATA_KEY,
+  seoulBase: process.env.SEOUL_CITYDATA_BASE_URL,
+  permitKey: process.env.MOIS_RESTAURANT_API_KEY,
+  ntsKey: process.env.NTS_BUSINESS_STATUS_API_KEY,
+  allowLiveChecks: !external && !publicOrigin,
+}), signer, publicOrigin);
+const openDataPaths = new Set<string>(Object.values(openDataApi));
 const webRoot = new URL("../../web/node_modules/.yoyo-dist/", import.meta.url);
 const pages = new Set(["/", "/guest", "/owner", "/admin"]);
 const assetTypes: Record<string, string> = {
@@ -39,6 +49,7 @@ const assetTypes: Record<string, string> = {
 const server = createServer(async (request, response) => {
   const path = (request.url ?? "/").split("?")[0];
   if (request.method === "GET" && path === "/health") return json(response, 200, { status: "ok" });
+  if (openDataPaths.has(path)) return openData(request, response, path);
   if (path.startsWith("/api/")) return route(request, response, path);
   if (request.method === "GET" || request.method === "HEAD") {
     const asset = /^\/assets\/[A-Za-z0-9_-]+\.(js|css)$/.exec(path);

@@ -54,3 +54,34 @@ export const stateLabels: Record<MatchState, string> = {
   seated: "착석 완료",
   expired: "홀드 만료",
 };
+
+export const openDataApi = {
+  crowd: "/api/open-data/crowd",
+  permit: "/api/open-data/restaurant-license",
+  business: "/api/open-data/business-status",
+} as const;
+
+export type OpenDataProvider = { name: string; url: string; datasetId: string };
+
+type OpenDataMetadata = {
+  provider: OpenDataProvider;
+  checkedAt: string;
+  observedAt: string | null;
+  stale: boolean;
+};
+
+export type OpenDataResult<T> = OpenDataMetadata & (
+  | { source: "live"; data: T }
+  | { source: "demo"; data: T; reason: "sample" | "not_configured" | "preview_only" | "provider_unavailable" }
+);
+
+export type CrowdData = { area: string; level: string };
+export type PermitQuery = { name: string; roadAddress: string };
+export type PermitData = {
+  status: "open" | "inactive" | "not_found" | "ambiguous" | "unverified";
+  detail: string | null;
+};
+
+export type BusinessData = {
+  status: "active" | "suspended" | "closed" | "not_found" | "unverified";
+};
