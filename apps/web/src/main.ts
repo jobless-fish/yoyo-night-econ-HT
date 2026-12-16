@@ -157,7 +157,8 @@ async function run(role: Role) {
   const hero = element("section", undefined, `hero ${role}-hero`);
   const connection = element("span", "연결 중", "status-chip live offline");
   connection.setAttribute("role", "status");
-  hero.append(element("p", labels[role], "hero-label"), element("h1", title[role]), connection);
+  if (role === "owner") hero.append(element("p", labels[role], "hero-label"));
+  hero.append(element("h1", title[role]), connection);
   const content = element("div", undefined, "content");
   const layout = role === "guest" ? element("div", undefined, "guest-layout") : undefined;
   const guestControls = layout ? element("div", undefined, "guest-toolbar panel") : undefined;
