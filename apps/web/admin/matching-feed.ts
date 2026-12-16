@@ -7,7 +7,6 @@ export function formatTime(value: string) {
 }
 
 export function renderDashboard(container: HTMLElement, matches: Match[]) {
-  container.dataset.yoyoTheme = "dashboard";
   const metric = document.createElement("section");
   metric.className = "panel dashboard-metric";
   metric.setAttribute("aria-label", "착석 집계");
@@ -18,9 +17,9 @@ export function renderDashboard(container: HTMLElement, matches: Match[]) {
   metric.append(label, count);
 
   const feed = document.createElement("section");
-  feed.className = "panel";
+  feed.className = "panel dashboard-feed";
   const heading = document.createElement("h2");
-  heading.textContent = "매칭 피드";
+  heading.textContent = "실시간 매칭 피드";
   feed.append(heading);
   if (matches.length === 0) {
     const empty = document.createElement("p");
@@ -42,8 +41,14 @@ export function renderDashboard(container: HTMLElement, matches: Match[]) {
     const time = document.createElement("time");
     time.dateTime = match.seatedAt;
     time.textContent = formatTime(match.seatedAt);
-    item.append(badge, label, time);
+    const details = document.createElement("div");
+    details.className = "feed-details";
+    details.append(badge, label);
+    item.append(details, time);
     feed.append(item);
   }
-  container.append(metric, feed);
+  const grid = document.createElement("div");
+  grid.className = "dashboard-grid";
+  grid.append(metric, feed);
+  container.append(grid);
 }
