@@ -7,32 +7,45 @@ export function formatTime(value: string) {
 }
 
 export function renderDashboard(container: HTMLElement, matches: Match[]) {
+  const seated = matches.filter(match => match.state === "seated" && match.seatedAt !== null);
   const metric = document.createElement("section");
   metric.className = "panel dashboard-metric";
   metric.setAttribute("aria-label", "착석 집계");
   const label = document.createElement("p");
   label.textContent = "최근 착석 완료";
   const count = document.createElement("strong");
-  count.textContent = String(matches.length);
+  count.textContent = String(seated.length);
   metric.append(label, count);
 
   const feed = document.createElement("section");
   feed.className = "panel dashboard-feed";
   const heading = document.createElement("h2");
   heading.textContent = "실시간 매칭 피드";
-  feed.append(heading);
-  if (matches.length === 0) {
+  const row = document.createElement("div");
+  row.className = "row feed-heading";
+  const total = document.createElement("span");
+  total.className = "tabsum";
+  total.textContent = `${seated.length}건`;
+  row.append(heading, total);
+  const list = document.createElement("div");
+  list.className = "feed-list";
+  feed.append(row, list);
+  if (seated.length === 0) {
     const empty = document.createElement("p");
     empty.className = "muted";
     empty.textContent = "아직 실제 매칭이 없어요.";
-    feed.append(empty);
+    list.append(empty);
   }
 
-  for (const match of matches) {
+  for (const match of seated) {
     if (!match.seatedAt) continue;
     const item = document.createElement("article");
-    item.className = "feed-item";
+    item.className = "fr real feed-item";
     item.dataset.testid = "dashboard-real-match";
+    const mark = document.createElement("span");
+    mark.className = "feed-mark";
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = "석";
     const badge = document.createElement("span");
     badge.className = "status-chip";
     badge.textContent = "실제 매칭";
@@ -44,8 +57,8 @@ export function renderDashboard(container: HTMLElement, matches: Match[]) {
     const details = document.createElement("div");
     details.className = "feed-details";
     details.append(badge, label);
-    item.append(details, time);
-    feed.append(item);
+    item.append(mark, details, time);
+    list.append(item);
   }
   const grid = document.createElement("div");
   grid.className = "dashboard-grid";
