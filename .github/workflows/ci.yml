@@ -31,8 +31,13 @@ jobs:
         run: |
           npm run typecheck
           npm test
-      - name: Check and test team bot before workspace setup
-        if: ${{ hashFiles('package.json') == '' }}
+      - name: Install Chromium for browser tests
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npx playwright install --with-deps chromium
+      - name: Run browser tests
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm run e2e -- --grep-invert @api
+      - name: Check and test team bot
         working-directory: scripts/team-bot
         run: |
           npm ci
