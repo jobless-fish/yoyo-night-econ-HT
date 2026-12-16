@@ -27,6 +27,8 @@ async function check(label: string, lookup: (
 ) => Promise<OpenDataResult<unknown>>) {
   let httpStatus: number | undefined;
   let transportFailure: string | undefined;
+  let permitResultCode: string | undefined;
+  let permitResponseFormat: "json" | "xml" | "other" | undefined;
 
   const providers = createOpenDataProviders({
     seoulKey: process.env.SEOUL_OPEN_DATA_KEY,
@@ -38,6 +40,20 @@ async function check(label: string, lookup: (
       try {
         const response = await fetch(input, options);
         httpStatus = response.status;
+        if (label === "MOIS restaurant license" && response.ok) {
+          const body = (await response.clone().text()).trim();
+          permitResponseFormat = body.startsWith("{") ? "json" : body.startsWith("<") ? "xml" : "other";
+          let code = /<(?:resultCode|returnReasonCode)>\s*(\d{1,3})\s*<\//.exec(body)?.[1];
+          if (permitResponseFormat === "json") {
+            try {
+              const parsed = JSON.parse(body);
+              code = parsed?.response?.header?.resultCode ?? parsed?.header?.resultCode;
+            } catch {
+              // 원문은 출력하지 않습니다.
+            }
+          }
+          if (/^\d{1,3}$/.test(String(code))) permitResultCode = String(code);
+        }
         return response;
       } catch (error) {
         transportFailure = failureKind(error);
@@ -55,7 +71,10 @@ async function check(label: string, lookup: (
     const detail = transportFailure ?? (httpStatus !== undefined
       ? (httpStatus >= 200 && httpStatus < 300 ? `response_unrecognized (HTTP ${httpStatus})` : `HTTP ${httpStatus}`)
       : result.reason);
-    console.log(`${label}: demo | ${result.reason} | ${detail}`);
+    const permitDetail = permitResponseFormat
+      ? ` | format=${permitResponseFormat}${permitResultCode ? ` | result_code=${permitResultCode}` : ""}`
+      : "";
+    console.log(`${label}: demo | ${result.reason} | ${detail}${permitDetail}`);
     return false;
   } catch {
     // Unexpected exceptions may include credential-bearing request URLs.
