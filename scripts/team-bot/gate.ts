@@ -212,7 +212,7 @@ export function buildJudgeDescription(
   const total = opts.totalPatch ?? 120_000;
   const per = Math.max(4_000, Math.min(30_000, Math.floor(total / Math.max(1, candidates.length))));
   return [
-    `팀 요요의 저장소 ${repo}에서 각자 이름 브랜치를 ${mainBranch}에 병합해도 되는지 심사하세요. 결과는 /mnt/session/outputs/${REVIEW_FILE}에 씁니다.`,
+    `팀 요요의 저장소 ${repo}에서 각자 역할 브랜치를 ${mainBranch}에 병합해도 되는지 심사하세요. 결과는 /mnt/session/outputs/${REVIEW_FILE}에 씁니다.`,
     `"merge"로 판단한 브랜치는 디스코드에 병합 투표가 올라가고, 팀원 전원이 ✅를 누르면 자동으로 병합됩니다. "hold"는 브랜치 주인에게 할 일을 알려 줍니다.`,
     "",
     `- 지금 시각: ${formatKst(now)} (KST)${opts.checkpoint ? ` · 다음 체크포인트 ${opts.checkpoint}` : ""}`,

@@ -5,7 +5,7 @@ name: next-task
 
 on:
   push:
-    # 각자 이름 브랜치 + main. 특정 브랜치만 보려면 [main, eunseo, hyungjun, …]처럼 적으세요.
+    # 각자 역할 브랜치 + main. 특정 브랜치만 보려면 [main, a-frontend, b-backend, …]처럼 적으세요.
     branches: ["**"]
     paths-ignore:
       - docs/progress.json   # PM이 수동 진행률 · 봇 설정만 고친 push는 건너뜀

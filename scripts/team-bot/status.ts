@@ -4,7 +4,7 @@ import { findWpIds, shortTitle } from "./wbs.ts";
 import type { Signals } from "./signals.ts";
 
 /**
- * 단계와 진행률 — 각자 이름 브랜치에서 일하고, 커밋 메시지에 WP ID를 씁니다 (AGENTS.md).
+ * 단계와 진행률 — 각자 역할 브랜치에서 일하고, 커밋 메시지에 WP ID를 씁니다 (AGENTS.md).
  *   "W1-4: 홀드 트랜잭션"        → 그 브랜치에 있으면 작업 중, main에 들어가면 main 반영
  *   "W1-4: 완료 — 폰 확인"       → main에 들어가면 완료
  */
