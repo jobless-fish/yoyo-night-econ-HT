@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { api, type Role, type Snapshot, type Publish } from "../packages/contracts/index.ts";
+import { api, type Role, type AcceptedOffer, type Snapshot, type Publish } from "../packages/contracts/index.ts";
 
 const venue = { latitude: 37.5445, longitude: 127.0559 };
 
@@ -98,15 +98,23 @@ test("@api 기준선 거절, 동시 수락, 멱등 키, 잘못된 QR과 중복 �
 
     const winnerIndex = results.findIndex(result => result.ok());
     const winner = contenders[winnerIndex];
-    const accepted = await results[winnerIndex].json();
+    const accepted: AcceptedOffer = await results[winnerIndex].json();
     expect(await (await winner.client.post(api.accept(id), { headers: winner.headers })).json()).toEqual(accepted);
 
     const match = (await snapshot(winner.client, "guest")).matches[0];
+    expect(match).toMatchObject({ id: accepted.id, state: "held", arrivalToken: expect.any(String) });
+    expect(Date.parse(match.holdUntil)).toBeGreaterThan(Date.now());
+    const tooEarly = await owner.post(api.seat(match.id), { headers: ownerHeaders });
+    expect(tooEarly.status()).toBe(409);
+    expect(await tooEarly.json()).toMatchObject({ error: "MATCH_NOT_SEATABLE" });
     const arrival = { ...venue, qr: state.venueQr, token: match.arrivalToken };
     const url = api.arrive(match.id);
     expect((await winner.client.post(url, { headers: guestHeaders, data: { ...arrival, qr: "another-store" } })).status()).toBe(422);
     expect((await winner.client.post(url, { headers: guestHeaders, data: { ...arrival, latitude: 0 } })).status()).toBe(422);
     expect((await winner.client.post(url, { headers: guestHeaders, data: arrival })).status()).toBe(200);
+    const arrived = (await snapshot(winner.client, "guest")).matches.find(item => item.id === match.id);
+    expect(arrived?.state).toBe("arrived");
+    expect(arrived).not.toHaveProperty("arrivalToken");
     expect((await winner.client.post(url, { headers: guestHeaders, data: arrival })).status()).toBe(409);
     expect((await owner.post(api.seat(match.id), { headers: ownerHeaders })).status()).toBe(200);
     expect((await owner.post(api.seat(match.id), { headers: ownerHeaders })).status()).toBe(200);

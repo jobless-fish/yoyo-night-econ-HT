@@ -40,11 +40,13 @@ export const api = {
   session: "/api/demo/session",
   snapshot: "/api/snapshot",
   offers: "/api/match-requests",
-  accept: (id: string) => `/api/offers/${id}/accept`,
+  accept: (offerId: string) => `/api/offers/${offerId}/accept`,
   arrive: (id: string) => `/api/matches/${id}/arrive`,
   seat: (id: string) => `/api/matches/${id}/seat`,
   ws: "/ws",
 } as const;
+
+export type AcceptedOffer = { id: Match["id"] };
 
 export type Publish = { tableId: string; partySize: number; benefit: "preset" | "percentage" };
 export type Arrival = { token: string; qr: string; latitude: number; longitude: number };
