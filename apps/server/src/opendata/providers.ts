@@ -153,11 +153,16 @@ export function createOpenDataProviders(config: Config) {
           "cond[BPLC_NM::LIKE]": input.name,
           "cond[ROAD_NM_ADDR::LIKE]": input.roadAddress,
         }).toString();
-        const payload = record((await read(url))?.response);
+        const response = await read(url);
+        const payload = record(response?.response) ?? response;
         const header = record(payload?.header);
         const body = record(payload?.body);
-        const count = Number(body?.totalCount ?? NaN);
-        if (text(header?.resultCode) !== "00" || !Number.isInteger(count) || count < 0) {
+        const rawCount = body?.totalCount;
+        const count = typeof rawCount === "number" ? rawCount :
+          /^\d+$/.test(text(rawCount)) ? Number(rawCount) : NaN;
+        const resultCode = header?.resultCode;
+        const success = resultCode === 0 || ["0", "00"].includes(text(resultCode));
+        if (!success || !Number.isSafeInteger(count) || count < 0) {
           throw new Error("Invalid permit response");
         }
         if (!count) return live(providers.permit, { status: "not_found", detail: null }, null);
