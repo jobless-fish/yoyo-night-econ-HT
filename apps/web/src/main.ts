@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { stateLabels, type Match, type Offer, type Role, type Snapshot } from "../../../packages/contracts/index.ts";
 import { renderOnboarding } from "./onboarding.ts";
 import { formatTime, renderDashboard } from "../admin/matching-feed.ts";
+import { createSeongsuMap, type StoreMapEntry } from "./seongsu-map.ts";
 import { createServerStore, type ServerAction } from "./store/server-store.ts";
 import "../ui/tokens.css";
 
@@ -72,6 +73,7 @@ function addOffer(container: HTMLElement, offer: Offer, action: (control: HTMLBu
   choose.addEventListener("click", () => action(choose));
   card.append(details, choose);
   container.append(card);
+  return card;
 }
 
 function arrivalPanel(match: Match, submit: (input: string, control: HTMLButtonElement) => void) {
@@ -157,7 +159,9 @@ async function run(role: Role) {
   connection.setAttribute("role", "status");
   hero.append(element("p", labels[role], "hero-label"), element("h1", title[role]), connection);
   const content = element("div", undefined, "content");
+  const map = role === "owner" ? undefined : createSeongsuMap();
   app.append(hero, content);
+  if (map) hero.after(map.section);
   const store = await createServerStore(role, online => {
     connection.textContent = online ? "실시간 연결" : "다시 연결 중";
     connection.classList.toggle("offline", !online);
@@ -183,7 +187,7 @@ async function run(role: Role) {
     }
   }
 
-  function renderGuest(snapshot: Readonly<Snapshot>) {
+  function renderGuest(snapshot: Readonly<Snapshot>): StoreMapEntry[] {
     const current = snapshot.matches.find(match => match.state === "held" || match.state === "arrived");
     if (current) {
       const section = panel(stateLabels[current.state]);
@@ -202,7 +206,7 @@ async function run(role: Role) {
         stopScanner = arrival.stop;
       }
       content.append(section);
-      return;
+      return [{ store: current.store, element: section }];
     }
     const latest = snapshot.matches[0];
     if (latest?.state === "seated") {
@@ -217,15 +221,17 @@ async function run(role: Role) {
     const offers = panel("주변 매칭요청");
     if (snapshot.offers.length === 0) offers.append(element("p", "지금 받은 매칭요청이 없어요.", "muted"));
     const cards = element("div", undefined, "offer-grid");
-    for (const offer of snapshot.offers) {
-      addOffer(cards, offer, control => {
+    const entries = snapshot.offers.map(offer => {
+      const card = addOffer(cards, offer, control => {
         const key = acceptKeys.get(offer.id) ?? crypto.randomUUID();
         acceptKeys.set(offer.id, key);
         void act({ type: "accept", id: offer.id, key }, control);
       });
-    }
+      return { store: offer.store, element: card };
+    });
     if (snapshot.offers.length > 0) offers.append(cards);
     content.append(offers);
+    return entries;
   }
 
   function renderOwner(snapshot: Readonly<Snapshot>) {
@@ -312,9 +318,9 @@ async function run(role: Role) {
     stopScanner?.();
     stopScanner = undefined;
     content.replaceChildren();
-    if (role === "guest") renderGuest(snapshot);
+    if (role === "guest") map?.update(renderGuest(snapshot));
     if (role === "owner") renderOwner(snapshot);
-    if (role === "dashboard") renderDashboard(content, snapshot.matches);
+    if (role === "dashboard") map?.update(renderDashboard(content, snapshot.matches));
   }
 
   render(await store.getSnapshot());

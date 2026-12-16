@@ -1,3 +1,4 @@
+import type { StoreMapEntry } from "../src/seongsu-map.ts";
 import type { Match } from "../../../packages/contracts/index.ts";
 
 export function formatTime(value: string) {
@@ -6,7 +7,7 @@ export function formatTime(value: string) {
   }).format(new Date(value));
 }
 
-export function renderDashboard(container: HTMLElement, matches: Match[]) {
+export function renderDashboard(container: HTMLElement, matches: Match[]): StoreMapEntry[] {
   const seated = matches.filter(match => match.state === "seated" && match.seatedAt !== null);
   const metric = document.createElement("section");
   metric.className = "panel dashboard-metric";
@@ -37,6 +38,7 @@ export function renderDashboard(container: HTMLElement, matches: Match[]) {
     list.append(empty);
   }
 
+  const entries: StoreMapEntry[] = [];
   for (const match of seated) {
     if (!match.seatedAt) continue;
     const item = document.createElement("article");
@@ -59,9 +61,11 @@ export function renderDashboard(container: HTMLElement, matches: Match[]) {
     details.append(badge, label);
     item.append(mark, details, time);
     list.append(item);
+    entries.push({ store: match.store, element: item });
   }
   const grid = document.createElement("div");
   grid.className = "dashboard-grid";
   grid.append(metric, feed);
   container.append(grid);
+  return entries;
 }

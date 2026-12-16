@@ -124,3 +124,9 @@ details.panel > summary { cursor: pointer; }
 .file-summary:empty, .onboarding-error:empty { display: none; }
 .onboarding-error { color: var(--yoyo-color-error); }
 [hidden] { display: none !important; }
+
+.seongsu-map { margin-bottom: var(--yoyo-space-4); }
+.seongsu-map-canvas { height: clamp(13rem, 42vw, 21rem); border-radius: var(--yoyo-radius-control); overflow: hidden; }
+.map-store-button { justify-self: start; font-size: 0.875rem; }
+.feed-item .map-store-button { grid-column: 2 / -1; }
+.map-selected { outline: 2px solid var(--yoyo-color-focus); outline-offset: 2px; }
