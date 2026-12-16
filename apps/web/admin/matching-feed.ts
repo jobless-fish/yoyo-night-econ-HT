@@ -10,43 +10,30 @@ export function formatTime(value: string) {
 export function renderDashboard(container: HTMLElement, matches: Match[]): StoreMapEntry[] {
   const seated = matches.filter(match => match.state === "seated" && match.seatedAt !== null)
     .toSorted((a, b) => (b.seatedAt ?? "").localeCompare(a.seatedAt ?? ""));
-  const summary = document.createElement("div");
-  summary.className = "dashboard-summary";
-  const metric = document.createElement("section");
-  metric.className = "panel dashboard-metric";
-  metric.setAttribute("aria-label", "착석 집계");
+  const summary = document.createElement("section");
+  summary.className = "panel dashboard-summary";
+  summary.setAttribute("aria-label", "착석 집계");
+
+  const metric = document.createElement("div");
+  metric.className = "dashboard-metric";
   const label = document.createElement("p");
-  label.textContent = "최근 착석 완료";
+  label.textContent = "최근 착석";
   const count = document.createElement("strong");
+  count.className = "data-value";
   count.textContent = `${seated.length}팀`;
+  const scope = document.createElement("small");
+  scope.className = "muted";
+  scope.textContent = "최근 착석 기록 최대 25건 기준";
   metric.append(label, count);
-  summary.append(metric);
-  const latest = seated[0]?.seatedAt;
-  if (latest) {
-    const recent = document.createElement("section");
-    recent.className = "panel dashboard-metric dashboard-metric-secondary";
-    const recentLabel = document.createElement("p");
-    recentLabel.textContent = "마지막 착석";
-    const recentTime = document.createElement("time");
-    recentTime.dateTime = latest;
-    recentTime.textContent = formatTime(latest);
-    recent.append(recentLabel, recentTime);
-    summary.append(recent);
-  }
+  summary.append(metric, scope);
 
   const feed = document.createElement("section");
   feed.className = "panel dashboard-feed";
   const heading = document.createElement("h2");
   heading.textContent = "실시간 매칭 피드";
-  const row = document.createElement("div");
-  row.className = "row feed-heading";
-  const total = document.createElement("span");
-  total.className = "tabsum";
-  total.textContent = `${seated.length}건`;
-  row.append(heading, total);
   const list = document.createElement("div");
   list.className = "feed-list";
-  feed.append(row, list);
+  feed.append(heading, list);
   if (seated.length === 0) {
     const empty = document.createElement("p");
     empty.className = "muted";
@@ -55,21 +42,18 @@ export function renderDashboard(container: HTMLElement, matches: Match[]): Store
   }
 
   const entries: StoreMapEntry[] = [];
-  for (const match of seated) {
+  for (const [index, match] of seated.entries()) {
     if (!match.seatedAt) continue;
     const item = document.createElement("article");
-    item.className = "fr real feed-item";
+    item.className = index === 0 ? "feed-item feed-latest" : "feed-item";
     item.dataset.testid = "dashboard-real-match";
-    const mark = document.createElement("span");
-    mark.className = "feed-mark";
-    mark.setAttribute("aria-hidden", "true");
-    mark.textContent = "석";
     const badge = document.createElement("span");
-    badge.className = "status-chip";
+    badge.className = "feed-source";
     badge.textContent = "실제 매칭";
     const label = document.createElement("strong");
     label.textContent = `${match.store} · ${match.table}`;
     const time = document.createElement("time");
+    time.className = "data-value";
     time.dateTime = match.seatedAt;
     time.textContent = formatTime(match.seatedAt);
     const details = document.createElement("div");
@@ -77,8 +61,8 @@ export function renderDashboard(container: HTMLElement, matches: Match[]): Store
     const state = document.createElement("span");
     state.className = "feed-state";
     state.textContent = "착석 완료";
-    details.append(badge, state, label);
-    item.append(mark, details, time);
+    details.append(state, label, badge);
+    item.append(details, time);
     list.append(item);
     entries.push({ store: match.store, element: item });
   }
