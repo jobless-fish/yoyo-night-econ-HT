@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { PGlite } from "@electric-sql/pglite";
+import { createMatchingRepository } from "../apps/server/src/matching/repository.ts";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { api, type Role, type AcceptedOffer, type Snapshot, type Publish } from "../packages/contracts/index.ts";
 
@@ -126,5 +128,58 @@ test("@api 기준선 거절, 동시 수락 100건, 멱등 키, 잘못된 QR과 �
     expect((await owner.post(api.seat(match.id), { headers: ownerHeaders })).status()).toBe(200);
   } finally {
     await Promise.all([owner, ...guests].map(client => client.dispose()));
+  }
+});
+
+test("@api 도착 후 10분 착석 경계와 수동·자동 확정 경합", async () => {
+  const db = new PGlite();
+  const repository = await createMatchingRepository(undefined, db);
+  try {
+    const owner = { id: randomUUID(), role: "owner" } as const;
+    const dashboard = { id: randomUUID(), role: "dashboard" } as const;
+
+    async function arrivedMatch() {
+      const guest = { id: randomUUID(), role: "guest" } as const;
+      const table = (await repository.snapshot(owner)).tables.find(item => item.available);
+      if (!table) throw new Error("No available demo table");
+      const offer = await repository.publish({ tableId: table.id, partySize: 4, benefit: "preset" });
+      const id = await repository.accept(guest, offer, randomUUID());
+      await repository.arrive(guest, id);
+      return id;
+    }
+
+    async function backdateArrival(id: string, seconds: number) {
+      const { rows } = await db.query<{ deadline: Date }>(`UPDATE matches
+        SET arrived_at = statement_timestamp() - make_interval(secs => $2)
+        WHERE id = $1 RETURNING arrived_at + interval '10 minutes' AS deadline`, [id, seconds]);
+      return rows[0].deadline.toISOString();
+    }
+
+    const manual = await arrivedMatch();
+    const manualDeadline = await backdateArrival(manual, 595);
+    expect(await repository.advanceTime()).toBe(false);
+    expect((await repository.snapshot(owner)).matches).toContainEqual(expect.objectContaining({ id: manual, state: "arrived" }));
+    await repository.seat(manual);
+    const manualMatch = (await repository.snapshot(dashboard)).matches.find(match => match.id === manual);
+    expect(manualMatch?.seatedAt).toBeTruthy();
+    expect(Date.parse(manualMatch?.seatedAt ?? "")).toBeLessThan(Date.parse(manualDeadline));
+
+    const lateManual = await arrivedMatch();
+    const lateManualDeadline = await backdateArrival(lateManual, 601);
+    await repository.seat(lateManual);
+    expect(await repository.advanceTime()).toBe(false);
+
+    const contested = await arrivedMatch();
+    const contestedDeadline = await backdateArrival(contested, 600);
+    await Promise.all([repository.advanceTime(), repository.seat(contested), repository.seat(contested)]);
+    expect(await repository.advanceTime()).toBe(false);
+
+    const feed = (await repository.snapshot(dashboard)).matches;
+    expect(feed).toHaveLength(3);
+    expect(feed).toContainEqual(expect.objectContaining({ id: manual, seatedAt: manualMatch?.seatedAt }));
+    expect(feed).toContainEqual(expect.objectContaining({ id: lateManual, seatedAt: lateManualDeadline }));
+    expect(feed).toContainEqual(expect.objectContaining({ id: contested, seatedAt: contestedDeadline }));
+  } finally {
+    await repository.close();
   }
 });

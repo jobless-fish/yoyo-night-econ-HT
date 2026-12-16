@@ -17,7 +17,7 @@ type Database = {
   close(): Promise<void>;
 };
 
-async function openDatabase(connectionString?: string): Promise<Database> {
+async function openDatabase(connectionString?: string, embedded?: PGlite): Promise<Database> {
   if (connectionString) {
     const pool = new Pool({ connectionString });
     return {
@@ -40,7 +40,7 @@ async function openDatabase(connectionString?: string): Promise<Database> {
     };
   }
 
-  const db = new PGlite();
+  const db = embedded ?? new PGlite();
   for (const file of ["migrations/0001_initial.sql", "migrations/0002_matching_flow.sql", "migrations/0003_store_onboarding.sql", "seed.sql"]) {
     await db.exec(await readFile(new URL(`../../../../db/${file}`, import.meta.url), "utf8"));
   }
@@ -94,8 +94,10 @@ const matchSelect = `SELECT m.id::text AS id, s.name AS store, t.label AS "table
   FROM matches m JOIN match_requests r ON r.id = m.request_id
   JOIN store_tables t ON t.id = m.table_id JOIN stores s ON s.id = t.store_id`;
 
-export async function createMatchingRepository(connectionString?: string) {
-  const db = await openDatabase(connectionString);
+const seatingDeadline = "arrived_at + interval '10 minutes'";
+
+export async function createMatchingRepository(connectionString?: string, embedded?: PGlite) {
+  const db = await openDatabase(connectionString, embedded);
   await db.query("SELECT owner_id FROM owner_registrations LIMIT 0");
 
   async function ownerRegistration(ownerId: string) {
@@ -115,10 +117,10 @@ export async function createMatchingRepository(connectionString?: string) {
     const changed = await db.query(`UPDATE matches SET
       state = CASE WHEN state = 'held' THEN 'expired' ELSE 'seated' END,
       released_at = CASE WHEN state = 'held' THEN hold_until ELSE released_at END,
-      seated_at = CASE WHEN state = 'arrived' THEN arrived_at + interval '10 minutes' ELSE seated_at END
+      seated_at = CASE WHEN state = 'arrived' THEN ${seatingDeadline} ELSE seated_at END
       WHERE device_id IS NOT NULL AND (
         (state = 'held' AND hold_until <= now()) OR
-        (state = 'arrived' AND arrived_at + interval '10 minutes' <= now())
+        (state = 'arrived' AND ${seatingDeadline} <= now())
       ) RETURNING id`);
     // An offer that simply expires also needs a list refresh.
     const expired = await db.query(`UPDATE match_requests SET withdrawn_at = expires_at
@@ -275,7 +277,8 @@ export async function createMatchingRepository(connectionString?: string) {
         if (match.state !== "arrived") {
           throw new MatchError(409, "MATCH_NOT_SEATABLE", "도착 인증이 완료된 매칭만 착석 처리할 수 있어요.");
         }
-        await query(`UPDATE matches SET state = 'seated', seated_at = now() WHERE id = $1`, [id]);
+        await query(`UPDATE matches SET state = 'seated',
+          seated_at = LEAST(statement_timestamp(), ${seatingDeadline}) WHERE id = $1`, [id]);
       });
     },
   };
