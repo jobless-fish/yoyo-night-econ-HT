@@ -147,12 +147,11 @@ async function run(role: Role) {
   document.title = `${labels[role]} · 요요`;
   const nav = document.querySelector<HTMLAnchorElement>(`nav a[href="${paths[role]}"]`);
   nav?.setAttribute("aria-current", "page");
-  const hero = element("section", undefined, "hero");
+  const hero = element("section", undefined, `hero ${role}-hero`);
   const connection = element("span", "연결 중", "status-chip");
   connection.setAttribute("role", "status");
   hero.append(element("p", labels[role], "hero-label"), element("h1", title[role]), connection);
   const content = element("div", undefined, "content");
-  if (role === "dashboard") content.dataset.yoyoTheme = "dashboard";
   app.append(hero, content);
   const store = await createServerStore(role, online => {
     connection.textContent = online ? "실시간 연결" : "다시 연결 중";
@@ -212,13 +211,15 @@ async function run(role: Role) {
     }
     const offers = panel("주변 매칭요청");
     if (snapshot.offers.length === 0) offers.append(element("p", "지금 받은 매칭요청이 없어요.", "muted"));
+    const cards = element("div", undefined, "offer-grid");
     for (const offer of snapshot.offers) {
-      addOffer(offers, offer, control => {
+      addOffer(cards, offer, control => {
         const key = acceptKeys.get(offer.id) ?? crypto.randomUUID();
         acceptKeys.set(offer.id, key);
         void act({ type: "accept", id: offer.id, key }, control);
       });
     }
+    if (snapshot.offers.length > 0) offers.append(cards);
     content.append(offers);
   }
 
