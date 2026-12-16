@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { createMatchingRepository } from "../apps/server/src/matching/repository.ts";
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { api, type Role, type AcceptedOffer, type Snapshot, type Publish } from "../packages/contracts/index.ts";
 
 const venue = { latitude: 37.5445, longitude: 127.0559 };
@@ -16,6 +16,45 @@ async function snapshot(client: APIRequestContext, role: Role): Promise<Snapshot
   return response.json();
 }
 
+const mapTestKey = "yoyo-e2e-map";
+const checkMap = process.env.VITE_NAVER_MAP_KEY_ID === mapTestKey;
+
+async function stubNaverMap(page: Page) {
+  await page.route("https://oapi.map.naver.com/openapi/v3/maps.js?*", async route => {
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.get("ncpKeyId")).toBe(mapTestKey);
+    expect(params.get("callback")).toBe("yoyoNaverMapReady");
+    await route.fulfill({ contentType: "application/javascript", body: `(() => {
+      let canvas;
+      class Map {
+        constructor(element) { canvas = element; }
+        panTo() { canvas.dataset.panned = "true"; }
+      }
+      class Marker {
+        constructor(options) {
+          this.element = document.createElement("button");
+          this.element.textContent = options.title;
+          this.element.dataset.testid = "map-test-marker";
+          canvas.append(this.element);
+        }
+        setMap() { this.element.remove(); }
+      }
+      window.naver = { maps: { Map, Marker, LatLng: class {},
+        Event: {
+          addListener(marker, event, handler) {
+            marker.element.addEventListener(event, handler);
+            return { marker, event, handler };
+          },
+          removeListener({ marker, event, handler }) {
+            marker.element.removeEventListener(event, handler);
+          }
+        }
+      }};
+      window.yoyoNaverMapReady();
+    })();` });
+  });
+}
+
 test("발행 → 수락 → 도착 → 착석 → 쿠폰과 대시보드 동기화", async ({ browser, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(venue);
@@ -25,12 +64,23 @@ test("발행 → 수락 → 도착 → 착석 → 쿠폰과 대시보드 동기�
   try {
     const owner = await ownerContext.newPage();
     const dashboard = await dashboardContext.newPage();
+    if (checkMap) await Promise.all([stubNaverMap(guest), stubNaverMap(dashboard)]);
     await Promise.all([guest.goto("/guest"), owner.goto("/owner"), dashboard.goto("/admin")]);
+    if (!process.env.VITE_NAVER_MAP_KEY_ID) {
+      await expect(guest.getByText("지도 연결 전에도 아래 목록을 이용할 수 있어요.")).toBeVisible();
+    }
     await expect(guest.getByText("실시간 연결", { exact: true })).toBeVisible();
     await expect(owner.getByText("실시간 연결", { exact: true })).toBeVisible();
     await expect(dashboard.getByText("실시간 연결", { exact: true })).toBeVisible();
     await owner.getByTestId("publish-request").click();
     await expect(guest.getByTestId("accept-request")).toBeVisible();
+    if (checkMap) {
+      await guest.getByTestId("map-test-marker").click();
+      const mapButton = guest.getByRole("button", { name: "요요 시연 매장 지도에서 보기" });
+      await expect(mapButton).toBeFocused();
+      await mapButton.click();
+      await expect(guest.locator(".seongsu-map-canvas")).toHaveAttribute("data-panned", "true");
+    }
     await guest.getByTestId("accept-request").click();
     await expect(owner.getByText("자리 확보", { exact: true })).toBeVisible();
     await owner.getByText("시연 매장 QR", { exact: true }).click();
@@ -67,6 +117,15 @@ test("발행 → 수락 → 도착 → 착석 → 쿠폰과 대시보드 동기�
     await owner.getByTestId("confirm-seating").click();
     await expect(guest.getByTestId("benefit-coupon")).toContainText("4,000원");
     await expect(dashboard.getByTestId("dashboard-real-match")).toContainText("실제 매칭");
+    if (checkMap) {
+      await dashboard.getByTestId("map-test-marker").click();
+      await expect(dashboard.getByTestId("dashboard-real-match")).toHaveClass(/map-selected/);
+      await dashboard.getByRole("button", { name: "요요 시연 매장 지도에서 보기" }).click();
+      await expect(dashboard.locator(".seongsu-map-canvas")).toHaveAttribute("data-panned", "true");
+      await dashboard.evaluate(() => Reflect.get(window, "navermap_authFailure")());
+      await expect(dashboard.getByText("지도를 불러오지 못했어요. 아래 목록은 계속 이용할 수 있어요.")).toBeVisible();
+      await expect(dashboard.getByTestId("dashboard-real-match")).toBeVisible();
+    }
     await guest.reload();
     await expect(guest.getByTestId("benefit-coupon")).toBeVisible();
   } finally {
