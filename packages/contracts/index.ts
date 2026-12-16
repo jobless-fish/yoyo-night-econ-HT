@@ -33,6 +33,7 @@ export type Snapshot = {
   matches: Match[];
   tables: Table[];
   venueQr?: string;
+  configuredBenefit?: string;
 };
 
 export const api = {
@@ -85,3 +86,45 @@ export type PermitData = {
 export type BusinessData = {
   status: "active" | "suspended" | "closed" | "not_found" | "unverified";
 };
+
+export const onboardingApi = {
+  status: "/api/onboarding/status",
+  verify: "/api/onboarding/verify",
+  register: "/api/onboarding/register",
+  selectDemo: "/api/onboarding/select-demo",
+} as const;
+
+export const onboardingSeatLabels = ["테이블", "카운터석", "야외석"] as const;
+export const onboardingBenefitLabels = {
+  side: "사이드메뉴 1개",
+  coupon: "금액 쿠폰",
+  percentage: "10% 금액할인 · 최대 20,000원",
+} as const;
+export type OnboardingBenefitKind = keyof typeof onboardingBenefitLabels;
+export type StoreSettings = {
+  capacity: number;
+  seat: (typeof onboardingSeatLabels)[number];
+  averageSpendWon: number;
+  lateAverageSpendWon: number;
+  benefitKind: OnboardingBenefitKind;
+  benefitWon: number | null;
+};
+export type StoreRegistration = PermitQuery & StoreSettings & {
+  businessNumber: string;
+  certificate: string | null;
+};
+export type OnboardingStatus = {
+  registered: boolean;
+  source: "live" | "demo" | null;
+  useDemo: boolean;
+};
+export const maxCertificateBytes = 2 * 1024 * 1024;
+
+export function benefitRange(partySize: number, perPersonWon: number) {
+  const expected = partySize * perPersonWon;
+  return { min: Math.max(3000, Math.ceil(expected * 0.05)), max: Math.min(20000, Math.floor(expected * 0.10)) };
+}
+
+export function amountInBenefitRange(amount: number, range: { min: number; max: number }) {
+  return Number.isInteger(amount) && amount >= range.min && amount <= range.max;
+}
