@@ -1,7 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { Pool } from "pg";
-import type { Match, Offer, Publish, Snapshot, Table } from "../../../../packages/contracts/index.ts";
+import {
+  amountInBenefitRange, benefitRange, onboardingBenefitLabels,
+  type Match, type Offer, type OnboardingBenefitKind, type OnboardingStatus,
+  type Publish, type Snapshot, type StoreRegistration, type Table,
+} from "../../../../packages/contracts/index.ts";
 import { demoVenue } from "../arrival/routes.ts";
 import type { Session } from "../session/routes.ts";
 
@@ -36,7 +41,7 @@ async function openDatabase(connectionString?: string): Promise<Database> {
   }
 
   const db = new PGlite();
-  for (const file of ["migrations/0001_initial.sql", "migrations/0002_matching_flow.sql", "seed.sql"]) {
+  for (const file of ["migrations/0001_initial.sql", "migrations/0002_matching_flow.sql", "migrations/0003_store_onboarding.sql", "seed.sql"]) {
     await db.exec(await readFile(new URL(`../../../../db/${file}`, import.meta.url), "utf8"));
   }
   await db.exec(`INSERT INTO store_tables (store_id, label, capacity)
@@ -91,7 +96,20 @@ const matchSelect = `SELECT m.id::text AS id, s.name AS store, t.label AS "table
 
 export async function createMatchingRepository(connectionString?: string) {
   const db = await openDatabase(connectionString);
-  await db.query("SELECT id FROM demo_devices LIMIT 0");
+  await db.query("SELECT owner_id FROM owner_registrations LIMIT 0");
+
+  async function ownerRegistration(ownerId: string) {
+    const [row] = await db.query<{
+      slug: string; source: "live" | "demo"; useDemo: boolean; benefitKind: OnboardingBenefitKind;
+    }>(`SELECT s.slug, o.verification_source AS source, o.use_demo AS "useDemo", o.benefit_kind AS "benefitKind"
+      FROM owner_registrations o JOIN stores s ON s.id = o.store_id WHERE o.owner_id = $1`, [ownerId]);
+    return row;
+  }
+
+  async function ownerSlug(ownerId?: string) {
+    const registration = ownerId ? await ownerRegistration(ownerId) : undefined;
+    return registration && !registration.useDemo ? registration.slug : "demo";
+  }
 
   async function advanceTime() {
     const changed = await db.query(`UPDATE matches SET
@@ -111,42 +129,75 @@ export async function createMatchingRepository(connectionString?: string) {
   return {
     close: () => db.close(),
     advanceTime,
+    async registrationStatus(ownerId: string): Promise<OnboardingStatus> {
+      const row = await ownerRegistration(ownerId);
+      return { registered: Boolean(row), source: row?.source ?? null, useDemo: row?.useDemo ?? true };
+    },
+    async selectDemo(ownerId: string, useDemo: boolean) {
+      await db.query("UPDATE owner_registrations SET use_demo = $2 WHERE owner_id = $1", [ownerId, useDemo]);
+    },
+    async registerStore(ownerId: string, registration: Omit<StoreRegistration, "certificate" | "businessNumber">, source: "live" | "demo") {
+      return db.transact(async query => {
+        await query("INSERT INTO demo_devices (id) VALUES ($1) ON CONFLICT DO NOTHING", [ownerId]);
+        await query("SELECT id FROM demo_devices WHERE id = $1 FOR UPDATE", [ownerId]);
+        const [existing] = await query("SELECT store_id FROM owner_registrations WHERE owner_id = $1", [ownerId]);
+        if (existing) throw new MatchError(409, "ALREADY_REGISTERED", "이미 등록한 매장이 있어요.");
+        const [store] = await query<{ id: string }>(`INSERT INTO stores
+          (slug, name, average_spend_won, late_average_spend_won) VALUES ($1, $2, $3, $4) RETURNING id::text AS id`,
+        [`store-${randomUUID()}`, registration.name, registration.averageSpendWon, registration.lateAverageSpendWon]);
+        await query("INSERT INTO store_tables (store_id, label, capacity) VALUES ($1, $2, $3)",
+          [store.id, `${registration.seat} · ${registration.capacity}인`, registration.capacity]);
+        await query(`INSERT INTO owner_registrations
+          (owner_id, store_id, road_address, verification_source, benefit_kind, benefit_won)
+          VALUES ($1, $2, $3, $4, $5, $6)`,
+        [ownerId, store.id, registration.roadAddress, source, registration.benefitKind, registration.benefitWon]);
+      });
+    },
     async snapshot(session: Session): Promise<Snapshot> {
+      const owner = session.role === "owner" ? await ownerRegistration(session.id) : undefined;
+      const selected = owner && !owner.useDemo ? owner : undefined;
+      const slug = session.role === "owner" ? selected?.slug ?? "demo" : null;
       const offers = session.role === "dashboard" ? [] : (await db.query<OfferRow>(`SELECT
         r.id::text AS id, t.id::text AS "tableId", s.name AS store, t.label AS "table",
         r.party_size AS "partySize", r.benefit_won AS "benefitWon",
         r.benefit_label AS "benefitLabel", r.expires_at AS "expiresAt",
         EXISTS (SELECT 1 FROM matches m WHERE m.table_id = t.id AND m.released_at IS NULL) AS held
         FROM match_requests r JOIN store_tables t ON t.id = r.table_id JOIN stores s ON s.id = t.store_id
-        WHERE s.slug = 'demo' AND r.party_size IS NOT NULL AND r.withdrawn_at IS NULL
-          AND r.expires_at > now() AND ($1 OR NOT EXISTS (
+        WHERE ($1::text IS NULL OR s.slug = $1) AND r.party_size IS NOT NULL AND r.withdrawn_at IS NULL
+          AND r.expires_at > now() AND ($1::text IS NOT NULL OR NOT EXISTS (
             SELECT 1 FROM matches m WHERE m.table_id = t.id AND m.released_at IS NULL
-          )) ORDER BY r.created_at DESC`, [session.role === "owner"])).map(offerView);
-      const matches = (await db.query<MatchRow>(`${matchSelect} WHERE s.slug = 'demo'
+          )) ORDER BY r.created_at DESC`, [slug])).map(offerView);
+      const matches = (await db.query<MatchRow>(`${matchSelect} WHERE ($3::text IS NULL OR s.slug = $3)
         AND m.device_id IS NOT NULL
         AND ($1::text <> 'guest' OR m.device_id = $2::uuid)
         AND ($1::text <> 'dashboard' OR m.state = 'seated')
-        ORDER BY m.id DESC LIMIT 25`, [session.role, session.id])).map(matchView);
+        ORDER BY m.id DESC LIMIT 25`, [session.role, session.id, slug])).map(matchView);
       const tables = session.role === "owner" ? await db.query<Table>(`SELECT t.id::text AS id, t.label,
         t.capacity, NOT EXISTS (SELECT 1 FROM matches m WHERE m.table_id = t.id AND m.released_at IS NULL)
           AND NOT EXISTS (SELECT 1 FROM match_requests r WHERE r.table_id = t.id
             AND r.withdrawn_at IS NULL AND r.expires_at > now()) AS available
-        FROM store_tables t JOIN stores s ON s.id = t.store_id WHERE s.slug = 'demo' ORDER BY t.id`) : [];
-      return { role: session.role, offers, tables, matches, ...(session.role === "owner" ? { venueQr: demoVenue.qr } : {}) };
+        FROM store_tables t JOIN stores s ON s.id = t.store_id WHERE s.slug = $1 ORDER BY t.id`, [slug]) : [];
+      return {
+        role: session.role, offers, tables, matches,
+        ...(session.role === "owner" && selected?.source !== "live" ? { venueQr: demoVenue.qr } : {}),
+        ...(selected ? { configuredBenefit: onboardingBenefitLabels[selected.benefitKind] } : {}),
+      };
     },
-    async publish(input: Publish) {
+    async publish(input: Publish, ownerId?: string) {
+      const slug = await ownerSlug(ownerId);
       return db.transact(async query => {
         const [table] = await query<{
           id: string; capacity: number; average: number; lateAverage: number; hour: number;
-          preset: number | null; presetLabel: string | null;
+          preset: number | null; presetLabel: string | null; benefitKind: OnboardingBenefitKind | null;
         }>(`SELECT t.id::text AS id, t.capacity, s.average_spend_won AS average,
           s.late_average_spend_won AS "lateAverage",
           EXTRACT(hour FROM now() AT TIME ZONE 'Asia/Seoul')::int AS hour,
-          b.amount_won AS preset, b.label AS "presetLabel"
+          COALESCE(o.benefit_won, b.amount_won) AS preset, b.label AS "presetLabel", o.benefit_kind AS "benefitKind"
           FROM store_tables t JOIN stores s ON s.id = t.store_id
+          LEFT JOIN owner_registrations o ON o.store_id = s.id
           LEFT JOIN LATERAL (
             SELECT amount_won, label FROM benefit_presets WHERE store_id = s.id AND label = '시연용 금액할인'
-          ) b ON true WHERE t.id = $1 AND s.slug = 'demo' FOR UPDATE OF t`, [input.tableId]);
+          ) b ON true WHERE t.id = $1 AND s.slug = $2 FOR UPDATE OF t`, [input.tableId, slug]);
         if (!table || input.partySize > table.capacity) {
           throw new MatchError(400, "INVALID_TABLE", "테이블에 맞는 인원을 선택하세요.");
         }
@@ -154,14 +205,13 @@ export async function createMatchingRepository(connectionString?: string) {
           AND withdrawn_at IS NULL AND expires_at > now()
           UNION ALL SELECT 1 FROM matches WHERE table_id = $1 AND released_at IS NULL LIMIT 1`, [input.tableId]);
         if (busy) throw unavailable();
-        const expected = input.partySize * (table.hour >= 22 || table.hour < 6 ? table.lateAverage : table.average);
-        const min = Math.max(3000, Math.ceil(expected * 0.05));
-        const max = Math.min(20000, Math.floor(expected * 0.10));
-        const amount = input.benefit === "percentage" ? Math.floor(expected * 0.10) : table.preset;
-        if (amount === null || amount < min || amount > max) {
+        const range = benefitRange(input.partySize, table.hour >= 22 || table.hour < 6 ? table.lateAverage : table.average);
+        const kind = table.benefitKind ?? (input.benefit === "percentage" ? "percentage" : null);
+        const amount = kind === "percentage" ? range.max : table.preset;
+        if (amount === null || !amountInBenefitRange(amount, range)) {
           throw new MatchError(422, "BENEFIT_OUT_OF_RANGE", "선택한 혜택이 이 인원의 기준 범위를 벗어났어요.");
         }
-        const benefitLabel = input.benefit === "percentage" ? "10% 금액할인" : table.presetLabel;
+        const benefitLabel = kind ? onboardingBenefitLabels[kind] : table.presetLabel;
         const [offer] = await query<{ id: string }>(`INSERT INTO match_requests
           (table_id, party_size, benefit_label, benefit_won, expires_at)
           VALUES ($1, $2, $3, $4, now() + interval '15 minutes') RETURNING id::text AS id`,
@@ -191,7 +241,7 @@ export async function createMatchingRepository(connectionString?: string) {
         }
         const [offer] = await query<{ tableId: string }>(`SELECT t.id::text AS "tableId"
           FROM match_requests r JOIN store_tables t ON t.id = r.table_id JOIN stores s ON s.id = t.store_id
-          WHERE r.id = $1 AND s.slug = 'demo' AND r.party_size IS NOT NULL FOR UPDATE OF t`, [requestId]);
+          WHERE r.id = $1 AND r.party_size IS NOT NULL FOR UPDATE OF t`, [requestId]);
         if (!offer) throw unavailable();
         const [match] = await query<{ id: string }>(`INSERT INTO matches
           (request_id, table_id, device_id, idempotency_key, hold_until)
@@ -205,16 +255,20 @@ export async function createMatchingRepository(connectionString?: string) {
       });
     },
     async arrive(session: Session, id: string) {
-      const [match] = await db.query(`UPDATE matches SET state = 'arrived', arrived_at = now()
-        WHERE id = $1 AND device_id = $2 AND state = 'held' AND hold_until > now() RETURNING id`, [id, session.id]);
+      const [match] = await db.query(`UPDATE matches m SET state = 'arrived', arrived_at = now()
+        FROM store_tables t JOIN stores s ON s.id = t.store_id
+        LEFT JOIN owner_registrations o ON o.store_id = s.id
+        WHERE m.id = $1 AND m.device_id = $2 AND m.state = 'held' AND m.hold_until > now()
+          AND m.table_id = t.id AND (s.slug = 'demo' OR o.verification_source = 'demo') RETURNING m.id`, [id, session.id]);
       if (!match) throw new MatchError(409, "ARRIVAL_NOT_AVAILABLE", "도착 인증이 끝났거나 홀드가 만료됐어요.");
     },
-    async seat(id: string) {
+    async seat(id: string, ownerId?: string) {
+      const slug = await ownerSlug(ownerId);
       const [match] = await db.query<{ state: string }>(`UPDATE matches m SET state = 'seated',
         seated_at = COALESCE(m.seated_at, now())
         FROM store_tables t JOIN stores s ON s.id = t.store_id
-        WHERE m.id = $1 AND m.table_id = t.id AND s.slug = 'demo'
-          AND m.device_id IS NOT NULL AND m.state IN ('arrived', 'seated') RETURNING m.state`, [id]);
+        WHERE m.id = $1 AND m.table_id = t.id AND s.slug = $2
+          AND m.device_id IS NOT NULL AND m.state IN ('arrived', 'seated') RETURNING m.state`, [id, slug]);
       if (!match) throw missingMatch();
     },
   };

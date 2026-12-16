@@ -1,6 +1,7 @@
 import jsQR from "jsqr";
 import QRCode from "qrcode";
 import { stateLabels, type Match, type Offer, type Role, type Snapshot } from "../../../packages/contracts/index.ts";
+import { renderOnboarding } from "./onboarding.ts";
 import { formatTime, renderDashboard } from "../admin/matching-feed.ts";
 import { createServerStore, type ServerAction } from "./store/server-store.ts";
 import "../ui/tokens.css";
@@ -8,7 +9,8 @@ import "../ui/tokens.css";
 const app = document.querySelector<HTMLElement>("#app")!;
 const feedback = document.querySelector<HTMLElement>("#feedback")!;
 const labels = { guest: "손님 화면", owner: "사장님 화면", dashboard: "운영 대시보드" };
-const paths = { guest: "/guest", owner: "/owner", dashboard: "/admin" };
+const paths = { guest: "/guest", owner: "/onboarding", dashboard: "/admin" };
+document.querySelector<HTMLAnchorElement>('nav a[href="/owner"]')?.setAttribute("href", paths.owner);
 const title = { guest: "오늘 갈 골목 가게", owner: "빈 테이블을 매칭하세요", dashboard: "실시간 매칭 현황" };
 const money = new Intl.NumberFormat("ko-KR");
 
@@ -243,7 +245,9 @@ async function run(role: Role) {
     partyLabel.htmlFor = party.id;
     const benefit = element("select");
     benefit.id = "benefit";
-    for (const [value, label] of [["preset", "시연용 4,000원 금액할인"], ["percentage", "10% 금액할인"]]) {
+    const availableBenefits = snapshot.configuredBenefit ? [["preset", snapshot.configuredBenefit]] :
+      [["preset", "시연용 4,000원 금액할인"], ["percentage", "10% 금액할인"]];
+    for (const [value, label] of availableBenefits) {
       const option = element("option", label);
       option.value = value;
       benefit.append(option);
@@ -315,8 +319,10 @@ async function run(role: Role) {
 }
 
 const route = location.pathname === "/guest" ? "guest" : location.pathname === "/owner" ? "owner" : location.pathname === "/admin" ? "dashboard" : undefined;
-if (route) {
-  void run(route).catch(() => {
+if (route || location.pathname === "/onboarding") {
+  if (!route) document.querySelector<HTMLAnchorElement>('nav a[href="/onboarding"]')?.setAttribute("aria-current", "page");
+  const ready = route ? run(route) : renderOnboarding(app, feedback);
+  void ready.catch(() => {
     const retry = button("다시 연결");
     retry.addEventListener("click", () => location.reload());
     app.append(element("p", "시연 화면을 열지 못했어요.", "panel"), retry);

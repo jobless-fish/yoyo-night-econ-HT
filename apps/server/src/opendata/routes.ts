@@ -7,7 +7,7 @@ import type { createOpenDataProviders } from "./providers.ts";
 const maxBodyBytes = 2048;
 const businessNumber = /^(?:\d{10}|\d{3}-\d{2}-\d{5})$/;
 
-class InputError extends Error {
+export class InputError extends Error {
   status: number;
 
   constructor(status: number, message: string) {
@@ -18,18 +18,18 @@ class InputError extends Error {
 
 const invalid = () => new InputError(400, "조회 입력을 확인해 주세요.");
 
-async function readInput(request: IncomingMessage) {
+export async function readInput(request: IncomingMessage, limit = maxBodyBytes) {
   if (request.headers["content-type"]?.split(";")[0] !== "application/json") {
     throw new InputError(415, "JSON 요청이 필요해요.");
   }
-  if (Number(request.headers["content-length"]) > maxBodyBytes) {
+  if (Number(request.headers["content-length"]) > limit) {
     throw new InputError(413, "조회 요청이 너무 커요.");
   }
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > maxBodyBytes) throw new InputError(413, "조회 요청이 너무 커요.");
+    if (size > limit) throw new InputError(413, "조회 요청이 너무 커요.");
     chunks.push(chunk);
   }
   try {
@@ -41,7 +41,7 @@ async function readInput(request: IncomingMessage) {
   throw invalid();
 }
 
-function permitInput(input: Record<string, unknown>): PermitQuery {
+export function permitInput(input: Record<string, unknown>): PermitQuery {
   const name = typeof input.name === "string" ? input.name.trim() : "";
   const roadAddress = typeof input.roadAddress === "string" ? input.roadAddress.trim() : "";
   if (!name || name.length > 100 || roadAddress.length > 200 ||
@@ -51,7 +51,7 @@ function permitInput(input: Record<string, unknown>): PermitQuery {
   return { name, roadAddress };
 }
 
-type Provider = ReturnType<typeof createOpenDataProviders>;
+export type Provider = ReturnType<typeof createOpenDataProviders>;
 type SessionReader = Pick<ReturnType<typeof createSessionSigner>, "read">;
 
 export function openDataRoutes(provider: Provider, sessions: SessionReader, publicOrigin?: string) {

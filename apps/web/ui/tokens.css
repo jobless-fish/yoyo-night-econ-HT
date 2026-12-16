@@ -102,3 +102,13 @@ details.panel > summary { cursor: pointer; }
   .publish-form select, .publish-form input, .publish-form button { grid-row: 2; }
   .dashboard-metric { max-width: 22rem; }
 }
+
+.onboarding-panel { max-width: 42rem; margin-bottom: var(--yoyo-space-6); }
+.onboarding-panel > .button { justify-self: start; }
+.onboarding-form { display: grid; gap: var(--yoyo-space-2); }
+.onboarding-form label { font-weight: 650; }
+.onboarding-form .actions { margin-top: var(--yoyo-space-2); }
+.file-summary { overflow-wrap: anywhere; }
+.file-summary:empty, .onboarding-error:empty { display: none; }
+.onboarding-error { color: var(--yoyo-color-error); }
+[hidden] { display: none !important; }
