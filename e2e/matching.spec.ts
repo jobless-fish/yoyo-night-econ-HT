@@ -73,12 +73,14 @@ test("발행 → 수락 → 도착 → 착석 → 쿠폰과 대시보드 동기�
   }
 });
 
-test("@api 기준선 거절, 동시 수락, 멱등 키, 잘못된 QR과 중복 도착", async ({ playwright, baseURL }) => {
+test("@api 기준선 거절, 동시 수락 100건, 멱등 키, 잘못된 QR과 중복 도착", async ({ playwright, baseURL }) => {
   const owner = await playwright.request.newContext({ baseURL });
-  const first = await playwright.request.newContext({ baseURL });
-  const second = await playwright.request.newContext({ baseURL });
+  const guests: APIRequestContext[] = [];
   try {
-    await Promise.all([session(owner, "owner"), session(first, "guest"), session(second, "guest")]);
+    for (let index = 0; index < 100; index++) {
+      guests.push(await playwright.request.newContext({ baseURL }));
+    }
+    await Promise.all([session(owner, "owner"), ...guests.map(guest => session(guest, "guest"))]);
     const ownerHeaders = { "X-Yoyo-Role": "owner" };
     const guestHeaders = { "X-Yoyo-Role": "guest" };
     const state = await snapshot(owner, "owner");
@@ -88,19 +90,23 @@ test("@api 기준선 거절, 동시 수락, 멱등 키, 잘못된 QR과 중복 �
     const publish: Publish = { tableId: table.id, partySize: 4, benefit: "preset" };
     expect((await owner.post(api.offers, { headers: ownerHeaders, data: { ...publish, partySize: 1 } })).status()).toBe(422);
     expect((await owner.post(api.offers, { headers: ownerHeaders, data: { ...publish, benefit: "liquor" } })).status()).toBe(422);
-    expect((await first.post(api.offers, { headers: guestHeaders, data: publish })).status()).toBe(403);
+    expect((await guests[0].post(api.offers, { headers: guestHeaders, data: publish })).status()).toBe(403);
     const created = await owner.post(api.offers, { headers: ownerHeaders, data: publish });
     expect(created.status()).toBe(201);
     const { id } = await created.json();
-    const contenders = [first, second].map(client => ({ client, headers: { ...guestHeaders, "Idempotency-Key": randomUUID() } }));
+    const contenders = guests.map(client => ({ client, headers: { ...guestHeaders, "Idempotency-Key": randomUUID() } }));
     const results = await Promise.all(contenders.map(({ client, headers }) => client.post(api.accept(id), { headers })));
-    expect(results.map(result => result.status()).sort()).toEqual([200, 409]);
+    expect(results.map(result => result.status()).sort()).toEqual([200, ...Array<number>(99).fill(409)]);
+    const conflicts = await Promise.all(results.filter(result => result.status() === 409).map(result => result.json()));
+    expect(conflicts.map(body => body.error)).toEqual(Array<string>(99).fill("SEAT_TAKEN"));
 
     const winnerIndex = results.findIndex(result => result.ok());
     const winner = contenders[winnerIndex];
     const accepted: AcceptedOffer = await results[winnerIndex].json();
     expect(await (await winner.client.post(api.accept(id), { headers: winner.headers })).json()).toEqual(accepted);
 
+    const holds = (await snapshot(owner, "owner")).matches.filter(match => match.state === "held");
+    expect(holds.map(match => match.id)).toEqual([accepted.id]);
     const match = (await snapshot(winner.client, "guest")).matches[0];
     expect(match).toMatchObject({ id: accepted.id, state: "held", arrivalToken: expect.any(String) });
     expect(Date.parse(match.holdUntil)).toBeGreaterThan(Date.now());
@@ -119,6 +125,6 @@ test("@api 기준선 거절, 동시 수락, 멱등 키, 잘못된 QR과 중복 �
     expect((await owner.post(api.seat(match.id), { headers: ownerHeaders })).status()).toBe(200);
     expect((await owner.post(api.seat(match.id), { headers: ownerHeaders })).status()).toBe(200);
   } finally {
-    await Promise.all([owner.dispose(), first.dispose(), second.dispose()]);
+    await Promise.all([owner, ...guests].map(client => client.dispose()));
   }
 });
