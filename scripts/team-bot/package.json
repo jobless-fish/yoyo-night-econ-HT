@@ -1,0 +1,23 @@
+{
+  "name": "yoyo-team-bot",
+  "private": true,
+  "type": "module",
+  "description": "요요 팀 봇 — push마다 다음 작업 · 프롬프트, 30분마다 파트별 진행률, 매시 병합 심사 + 디스코드 투표",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "next-task": "node next-task.ts",
+    "progress": "node progress.ts",
+    "merge-gate": "node merge-gate.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}
