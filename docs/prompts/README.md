@@ -74,5 +74,5 @@ WBS(`docs/WBS.md`)의 작업 묶음을 코딩 에이전트에게 맡기는 방�
 ## 파일
 
 - `roles/A-frontend.md` · `B-backend.md` · `C-data.md` · `D-design.md` · `E-pm.md` — 역할별 작업 환경 · 초기 프롬프트 · 내 WP 순서
-- `wp/W0.md` (D-2) · `wp/W1.md` (D-1) · `wp/W2.md` (D-day) — WP별 작업 프롬프트 32개
+- `wp/W0.md` (D-2) · `wp/W1.md` (D-1) · `wp/W2.md` (D-day) — WP별 작업 프롬프트 34개(W2-P1 포함)
 - `follow-ups.md` — 진행 중에 쓰는 짧은 프롬프트

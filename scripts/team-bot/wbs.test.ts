@@ -6,9 +6,9 @@ import { findWpIds, parseDeps, parseMinutes, parseWbs } from "./wbs.ts";
 
 const md = readFileSync(fileURLToPath(new URL("../../docs/WBS.md", import.meta.url)), "utf8");
 
-test("docs/WBS.md에서 WP 32개(선택 1개 포함)와 역할 5개를 읽는다", () => {
+test("docs/WBS.md에서 WP 34개(선택 1개 포함)와 역할 5개를 읽는다", () => {
   const { wps, parts } = parseWbs(md);
-  assert.equal(wps.length, 32);
+  assert.equal(wps.length, 34);
   assert.equal(wps.filter((w) => w.optional).map((w) => w.id).join(), "W2-P1");
   assert.deepEqual(
     parts.map((p) => `${p.id}:${p.name}`),

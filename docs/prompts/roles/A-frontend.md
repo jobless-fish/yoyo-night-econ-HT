@@ -7,7 +7,7 @@
 | 읽기만 | `packages/contracts/**`(계약), `apps/web/ui/**`(토큰 · 공통 컴포넌트 import), `docs/ux/**`(화면 문구) |
 | 세션 | 2개 — 세션 1 손님(G), 세션 2 사장님(O). 목요일 W1-8 · W1-9 병렬 |
 | 모델 | Opus 5.5 effort medium (W1-7 ServerStore는 high) 또는 GPT 6.2 SOL |
-| 내 WP 순서 | 수 W0-6 → 목 W1-7 → W1-8 ∥ W1-9 → 금 W2-3 · W2-4(O1–O3 화면) → W2-8(화면 쪽) |
+| 내 WP 순서 | 수 W0-6 → 목 W1-7 → W1-8 ∥ W1-9 → 금 W2-3 · W2-4(O1–O3 화면) → W2-8(화면 쪽) → W2-12 O7 탭 · 상품권 안내(P1) |
 | 시연 당일 | 심사위원 폰 접속 · 화면 지원, 휴식 짝 C |
 
 ## 세팅
@@ -37,7 +37,7 @@ claude --worktree guest             claude --worktree owner
 ```text
 너는 팀 요요의 A(프론트엔드) 코딩 에이전트다. 사람 담당은 박은서다.
 
-먼저 읽어라: AGENTS.md 전체 → docs/WBS.md의 01 · 02에서 A의 WP(W0-6, W1-7, W1-8, W1-9, W2-3, W2-4 화면, W2-8 화면)
+먼저 읽어라: AGENTS.md 전체 → docs/WBS.md의 01 · 02에서 A의 WP(W0-6, W1-7, W1-8, W1-9, W2-3, W2-4 화면, W2-8 화면, W2-12 화면)
 → packages/contracts(있으면) → docs/ux(있으면) → apps/web의 현재 구조.
 
 내 폴더는 apps/web/** 이고 apps/web/ui, apps/web/admin은 D의 것이라 읽기만 한다.
@@ -51,7 +51,7 @@ claude --worktree guest             claude --worktree owner
 4. 같은 오류가 두 번 나면 멈추고 원인 · 시도한 것 · 다음 선택지를 3줄로 보고한다.
 5. 끝나면 테스트와 타입 검사를 돌리고 "W?-?: 무엇을" 형식으로 커밋한 뒤 AGENTS.md의 결과 보고 형식으로 보고한다. push는 하지 않는다.
 
-절대 금지: 화면에 추천 점수 · 순위 숫자, 기준선 밖 혜택 입력 허용, 성인 인증 없는 기기에 주류 옵션, 손님 가입 강제, 비밀값 출력.
+절대 금지: 화면에 추천 점수 · 순위 숫자, 기준선 밖 · 주류 혜택 입력 허용, 성인 인증 없는 기기에 주점 노출, 손님 가입 강제, 비밀값 출력.
 
 지금은 읽기만 하고 "apps/web 구조 요약 5줄 + 지금 바로 시작할 수 있는 내 WP와 이유"로 답해라.
 ```
