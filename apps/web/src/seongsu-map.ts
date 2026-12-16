@@ -5,6 +5,7 @@ type Maps = {
   LatLng: new (latitude: number, longitude: number) => object;
   Map: new (element: HTMLElement, options: { center: object; level: number }) => MapInstance;
   Marker: new (options: { map: MapInstance; position: object; title: string }) => Marker;
+  CustomOverlay: new (options: { map: MapInstance; position: object; content: HTMLElement; zIndex: number }) => Marker;
   load(callback: () => void): void;
   event: {
     addListener(target: Marker | MapInstance, event: "click" | "tilesloaded", handler: () => void): void;
@@ -20,7 +21,7 @@ const storeCoordinates = new Map<string, Coordinates>([["요요 시연 매장", 
 
 export type StoreMapEntry = { store: string; element: HTMLElement };
 
-export function createSeongsuMap() {
+export function createSeongsuMap(showGuestLocation: boolean) {
   const section = document.createElement("section");
   section.className = "panel seongsu-map";
   const heading = document.createElement("h2");
@@ -39,6 +40,7 @@ export function createSeongsuMap() {
   let map: MapInstance | undefined;
   let maps: Maps | undefined;
   let failed = false;
+  let locationMarker: Marker | undefined;
   const markers = new Map<string, { marker: Marker; listener: () => void }>();
 
   function removeMarker(store: string) {
@@ -128,6 +130,58 @@ export function createSeongsuMap() {
       map = loadingMap;
       stopLoading();
       sync();
+      if (showGuestLocation) addLocationControl();
+    }
+
+    function addLocationControl() {
+      const sdk = maps;
+      const instance = map;
+      if (!sdk || !instance) return;
+      const controls = document.createElement("div");
+      controls.className = "map-location-controls";
+      const locate = document.createElement("button");
+      locate.className = "button secondary";
+      locate.type = "button";
+      locate.textContent = "내 위치 보기";
+      const message = document.createElement("span");
+      message.className = "muted";
+      message.setAttribute("role", "status");
+      controls.append(locate, message);
+      canvas.before(controls);
+
+      locate.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          message.textContent = "이 브라우저에서는 위치를 확인할 수 없어요.";
+          return;
+        }
+        locate.disabled = true;
+        message.textContent = "현재 위치를 확인하는 중이에요.";
+        navigator.geolocation.getCurrentPosition(({ coords }) => {
+          if (closed) return;
+          try {
+            const position = new sdk.LatLng(coords.latitude, coords.longitude);
+            const dot = document.createElement("span");
+            dot.className = "map-user-location";
+            dot.setAttribute("role", "img");
+            dot.setAttribute("aria-label", "내 위치");
+            const marker = new sdk.CustomOverlay({ map: instance, position, content: dot, zIndex: 3 });
+            locationMarker?.setMap(null);
+            locationMarker = marker;
+            instance.panTo(position);
+            message.textContent = "지도에 내 위치를 표시했어요.";
+          } catch {
+            message.textContent = "지도에 위치를 표시하지 못했어요. 다시 시도해 주세요.";
+          } finally {
+            locate.disabled = false;
+          }
+        }, error => {
+          if (closed) return;
+          message.textContent = error.code === error.PERMISSION_DENIED
+            ? "브라우저에서 위치 권한을 허용한 뒤 다시 시도해 주세요."
+            : "현재 위치를 확인하지 못했어요. 다시 시도해 주세요.";
+          locate.disabled = false;
+        }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+      });
     }
 
     script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false`;
@@ -155,6 +209,7 @@ export function createSeongsuMap() {
       stopLoading();
       script.onload = null;
       script.onerror = null;
+      locationMarker?.setMap(null);
       for (const store of markers.keys()) removeMarker(store);
     }, { once: true });
   } else {

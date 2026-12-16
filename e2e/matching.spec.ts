@@ -39,7 +39,18 @@ async function stubKakaoMap(page: Page) {
         }
         setMap() { this.element.remove(); }
       }
-      window.kakao = { maps: { Map, Marker, LatLng: class {}, load: callback => callback(),
+      class CustomOverlay {
+        constructor({ position, content }) {
+          this.element = content;
+          this.element.dataset.coordinates = position.coordinates.join(",");
+          canvas.append(content);
+        }
+        setMap() { this.element.remove(); }
+      }
+      class LatLng {
+        constructor(latitude, longitude) { this.coordinates = [latitude, longitude]; }
+      }
+      window.kakao = { maps: { Map, Marker, CustomOverlay, LatLng, load: callback => callback(),
         event: {
           addListener(marker, event, handler) {
             if (event === "tilesloaded") queueMicrotask(handler);
@@ -74,6 +85,25 @@ test("발행 → 수락 → 도착 → 착석 → 쿠폰과 대시보드 동기�
     await owner.getByTestId("publish-request").click();
     await expect(guest.getByTestId("accept-request")).toBeVisible();
     if (checkMap) {
+      const locate = guest.getByRole("button", { name: "내 위치 보기" });
+      await expect(guest.getByRole("img", { name: "내 위치" })).toHaveCount(0);
+      await locate.click();
+      await expect(guest.getByRole("img", { name: "내 위치" })).toHaveAttribute("data-coordinates", `${venue.latitude},${venue.longitude}`);
+      await expect(guest.getByText("지도에 내 위치를 표시했어요.")).toBeVisible();
+      await context.setGeolocation({ latitude: 37.545, longitude: 127.056 });
+      await locate.click();
+      await expect(guest.getByRole("img", { name: "내 위치" })).toHaveAttribute("data-coordinates", "37.545,127.056");
+      await expect(guest.getByRole("img", { name: "내 위치" })).toHaveCount(1);
+      await context.setGeolocation(venue);
+      await guest.evaluate(() => {
+        Object.defineProperty(navigator.geolocation, "getCurrentPosition", {
+          configurable: true,
+          value: (_success: PositionCallback, failure: PositionErrorCallback) =>
+            failure({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError),
+        });
+      });
+      await locate.click();
+      await expect(guest.getByText("브라우저에서 위치 권한을 허용한 뒤 다시 시도해 주세요.")).toBeVisible();
       await guest.getByTestId("map-test-marker").click();
       const mapButton = guest.getByRole("button", { name: "요요 시연 매장 지도에서 보기" });
       await expect(mapButton).toBeFocused();
@@ -123,6 +153,7 @@ test("발행 → 수락 → 도착 → 착석 → 쿠폰과 대시보드 동기�
     await expect(guest.getByTestId("benefit-coupon")).toContainText("4,000원");
     await expect(dashboard.getByTestId("dashboard-real-match")).toContainText("실제 매칭");
     if (checkMap) {
+      await expect(dashboard.getByRole("button", { name: "내 위치 보기" })).toHaveCount(0);
       await dashboard.getByTestId("map-test-marker").click();
       await expect(dashboard.getByTestId("dashboard-real-match")).toHaveClass(/map-selected/);
       await dashboard.getByRole("button", { name: "요요 시연 매장 지도에서 보기" }).click();

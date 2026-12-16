@@ -130,3 +130,6 @@ details.panel > summary { cursor: pointer; }
 .map-store-button { justify-self: start; font-size: 0.875rem; }
 .feed-item .map-store-button { grid-column: 2 / -1; }
 .map-selected { outline: 2px solid var(--yoyo-color-focus); outline-offset: 2px; }
+
+.map-location-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--yoyo-space-2); }
+.map-user-location { display: block; width: 1.125rem; height: 1.125rem; border: 3px solid white; border-radius: 50%; background: #1763ce; box-shadow: 0 0 0 2px #1763ce; }

@@ -159,7 +159,7 @@ async function run(role: Role) {
   connection.setAttribute("role", "status");
   hero.append(element("p", labels[role], "hero-label"), element("h1", title[role]), connection);
   const content = element("div", undefined, "content");
-  const map = role === "owner" ? undefined : createSeongsuMap();
+  const map = role === "owner" ? undefined : createSeongsuMap(role === "guest");
   app.append(hero, content);
   if (map) hero.after(map.section);
   const store = await createServerStore(role, online => {
