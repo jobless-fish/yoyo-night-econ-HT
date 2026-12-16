@@ -13,19 +13,26 @@ type Maps = {
   };
 };
 
+type StoreMarker = { marker: Marker; listener: () => void; overlay?: Marker; pin?: HTMLButtonElement };
+
 type MapsWindow = Window & { kakao?: { maps: Maps } };
 
 const seongsu: Coordinates = [37.5445, 127.0559];
 // Only show locations known to the demo. Registered store names are not geocoded.
 const storeCoordinates = new Map<string, Coordinates>([["요요 시연 매장", seongsu]]);
 
-export type StoreMapEntry = { store: string; element: HTMLElement };
+export type StoreMapEntry = {
+  store: string;
+  element: HTMLElement;
+  badge?: string;
+  onSelect?: () => void;
+};
 
-export function createSeongsuMap(showGuestLocation: boolean) {
+export function createSeongsuMap(showGuestLocation: boolean, onAvailability?: (ready: boolean) => void) {
   const section = document.createElement("section");
   section.className = "panel seongsu-map";
   const heading = document.createElement("h2");
-  heading.textContent = "성수 골목 지도";
+  heading.textContent = showGuestLocation ? "성수 골목 지도" : "성수 매장 현황";
   const status = document.createElement("p");
   status.className = "muted";
   status.setAttribute("role", "status");
@@ -41,21 +48,23 @@ export function createSeongsuMap(showGuestLocation: boolean) {
   let maps: Maps | undefined;
   let failed = false;
   let locationMarker: Marker | undefined;
-  const markers = new Map<string, { marker: Marker; listener: () => void }>();
+  const markers = new Map<string, StoreMarker>();
 
   function removeMarker(store: string) {
     const item = markers.get(store);
     if (!item) return;
     maps?.event.removeListener(item.marker, "click", item.listener);
     item.marker.setMap(null);
+    item.overlay?.setMap(null);
     markers.delete(store);
   }
 
   function select(store: string, target: HTMLElement) {
     activeStore = store;
     for (const entry of entries) {
-      entry.element.classList.toggle("map-selected", entry.store === store);
+      entry.element.classList.toggle("map-selected", entry.store === store && !entry.element.hidden);
     }
+    for (const [name, { pin }] of markers) pin?.setAttribute("aria-pressed", String(name === store));
     target.scrollIntoView({ block: "nearest" });
   }
 
@@ -64,32 +73,55 @@ export function createSeongsuMap(showGuestLocation: boolean) {
     const sdk = maps;
     const instance = map;
     const stores = new Set(entries.map(entry => entry.store).filter(store => storeCoordinates.has(store)));
-    if (activeStore && !stores.has(activeStore)) activeStore = undefined;
+    if (!activeStore || !stores.has(activeStore)) {
+      activeStore = showGuestLocation
+        ? entries.find(entry => !entry.element.hidden && stores.has(entry.store))?.store
+        : undefined;
+    }
     for (const name of markers.keys()) {
       if (!stores.has(name)) removeMarker(name);
     }
     for (const name of stores) {
-      if (markers.has(name)) continue;
+      const firstEntry = () => entries.find(item => item.store === name && !item.element.hidden) ??
+        entries.find(item => item.store === name);
+      const existing = markers.get(name);
+      if (existing) {
+        if (existing.pin) existing.pin.textContent = firstEntry()?.badge ?? name;
+        continue;
+      }
       const coordinates = storeCoordinates.get(name);
       if (!coordinates) continue;
       const position = new sdk.LatLng(...coordinates);
       const marker = new sdk.Marker({ map: instance, position, title: name });
       const listener = () => {
-        const entry = entries.find(item => item.store === name);
-        const control = entry?.element.querySelector<HTMLButtonElement>(".map-store-button");
-        if (!entry || !control) return;
+        const entry = firstEntry();
+        if (!entry) return;
+        entry.onSelect?.();
         select(name, entry.element);
-        control.focus({ preventScroll: true });
+        entry.element.querySelector<HTMLButtonElement>(".map-store-button")?.focus({ preventScroll: true });
       };
       sdk.event.addListener(marker, "click", listener);
-      markers.set(name, { marker, listener });
+      const item: StoreMarker = { marker, listener };
+      const badge = firstEntry()?.badge;
+      if (showGuestLocation && badge) {
+        const pin = document.createElement("button");
+        pin.type = "button";
+        pin.className = "map-capacity-pin";
+        pin.textContent = badge;
+        pin.setAttribute("aria-label", `${name} 자리 선택`);
+        pin.setAttribute("aria-pressed", String(name === activeStore));
+        pin.addEventListener("click", listener);
+        item.pin = pin;
+        item.overlay = new sdk.CustomOverlay({ map: instance, position, content: pin, zIndex: 2 });
+      }
+      markers.set(name, item);
     }
 
     status.textContent = stores.size ? "좌표가 등록된 매장만 표시합니다." : "지도에 표시할 매장이 아직 없어요.";
-    for (const { store, element } of entries) {
+    for (const { store, element, onSelect } of entries) {
       const coordinates = storeCoordinates.get(store);
       if (!coordinates) continue;
-      element.classList.toggle("map-selected", store === activeStore);
+      element.classList.toggle("map-selected", store === activeStore && !element.hidden);
       if (element.querySelector(".map-store-button")) continue;
       const button = document.createElement("button");
       button.className = "button secondary map-store-button";
@@ -97,6 +129,7 @@ export function createSeongsuMap(showGuestLocation: boolean) {
       button.textContent = "지도에서 매장 보기";
       button.setAttribute("aria-label", `${store} 지도에서 보기`);
       button.addEventListener("click", () => {
+        onSelect?.();
         instance.panTo(new sdk.LatLng(...coordinates));
         select(store, section);
       });
@@ -123,12 +156,14 @@ export function createSeongsuMap(showGuestLocation: boolean) {
       stopLoading();
       canvas.hidden = true;
       status.textContent = "지도를 불러오지 못했어요. 아래 목록은 계속 이용할 수 있어요.";
+      onAvailability?.(false);
     }
 
     function ready() {
       if (closed || failed) return;
       map = loadingMap;
       stopLoading();
+      onAvailability?.(true);
       sync();
       if (showGuestLocation) addLocationControl();
     }
