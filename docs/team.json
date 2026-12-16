@@ -1,0 +1,38 @@
+{
+  "$comment": "병합 심사 봇 설정. branch는 역할 브랜치(a-frontend · b-backend · c-data · d-design · e-pm)로, GitHub 브랜치 이름과 똑같아야 합니다. 바꾸면 둘 다 바꾸세요. 디스코드 사용자 ID는 저장소에 두지 않고 GitHub Variables의 MERGE_VOTERS에 'A=…,B=…' 형식으로 넣습니다. 투표는 voters 전원이 ✅여야 병합, ❌ 하나면 취소, 새 커밋이 오면 취소, expireHours 지나면 만료(다음 정시에 다시 심사). mergeUntil 이후에는 심사 · 병합을 멈추고 열린 투표를 모두 취소합니다(대회 규정: 12/19 07:00 제출 뒤 코드 · 배포를 바꾸면 실격). WBS의 '최종 배포 고정'(05:30)에 맞춘 값입니다.",
+  "mainBranch": "main",
+  "members": [
+    {
+      "part": "A",
+      "name": "박은서",
+      "branch": "a-frontend"
+    },
+    {
+      "part": "B",
+      "name": "김형준",
+      "branch": "b-backend"
+    },
+    {
+      "part": "C",
+      "name": "박준범",
+      "branch": "c-data"
+    },
+    {
+      "part": "D",
+      "name": "류지예",
+      "branch": "d-design"
+    },
+    {
+      "part": "E",
+      "name": "이어진",
+      "branch": "e-pm"
+    }
+  ],
+  "vote": {
+    "expireHours": 3,
+    "remindAfterHours": 1,
+    "label": "merge-vote"
+  },
+  "freezeAfter": "CP3",
+  "mergeUntil": "2026-12-19T05:30:00+09:00"
+}

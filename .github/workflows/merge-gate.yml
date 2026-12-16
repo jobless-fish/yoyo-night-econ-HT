@@ -1,0 +1,80 @@
+# 병합 심사 — 매시 각자 역할 브랜치를 심사해 디스코드에 병합 투표를 올리고(judge),
+# 10분마다 투표를 세서 전원 ✅면 main에 병합합니다(tally). 설정: docs/team-bot-setup.md
+name: merge-gate
+
+on:
+  schedule:
+    # UTC 기준. 정각은 GitHub가 많이 밀려서 매시 7분에 심사, 10분마다 집계합니다.
+    - cron: "7 * * * *"
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "judge = 심사 + 집계, tally = 집계만"
+        type: choice
+        options: [judge, tally]
+        default: judge
+      branch:
+        description: "같은 커밋이어도 다시 심사할 브랜치 (비우면 없음)"
+        type: string
+        default: ""
+      force:
+        description: "활동 기간 · 조용한 시간과 상관없이 심사"
+        type: boolean
+        default: true
+
+# 심사와 집계가 겹치지 않게 한 줄로 세웁니다 (취소하지 않음).
+concurrency:
+  group: merge-gate
+  cancel-in-progress: false
+
+permissions:
+  contents: write        # PR 병합
+  actions: write         # 병합 뒤 다음 작업 봇(next-task.yml) 깨우기
+  pull-requests: write   # PR 만들기 · 본문 기록 · 라벨 · 댓글
+  issues: write          # 라벨 · 댓글 API
+  checks: read
+  statuses: read
+
+jobs:
+  merge-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            docs
+            scripts/team-bot
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: scripts/team-bot/package-lock.json
+
+      - name: 의존성 설치
+        working-directory: scripts/team-bot
+        run: npm ci --no-audit --no-fund
+
+      - name: 병합 심사
+        working-directory: scripts/team-bot
+        env:
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '7 * * * *' && 'judge' || 'tally') }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force && '1' || '' }}
+          FORCE_BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || '' }}
+          # 워크플로 파일을 바꾸는 브랜치까지 병합하려면 Secrets에 MERGE_TOKEN(fine-grained PAT:
+          # Contents · Pull requests · Workflows 쓰기)을 넣습니다. 없으면 Actions 기본 토큰.
+          GITHUB_TOKEN: ${{ secrets.MERGE_TOKEN || github.token }}
+          # MERGE_TOKEN으로 병합하면 main push가 next-task를 직접 깨우므로 중복 실행하지 않음
+          NEXT_TASK_AFTER_MERGE: ${{ (secrets.MERGE_TOKEN != '' && vars.NEXT_TASK_ON_PUSH != 'off') && 'off' || vars.NEXT_TASK_AFTER_MERGE || 'on' }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_VOTE_CHANNEL_ID: ${{ vars.DISCORD_VOTE_CHANNEL_ID }}
+          MERGE_VOTERS: ${{ vars.MERGE_VOTERS }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BOT_REPO_TOKEN: ${{ secrets.BOT_REPO_TOKEN }}
+          MERGE_JUDGE_AGENT_ID: ${{ vars.MERGE_JUDGE_AGENT_ID }}
+          BOT_ENVIRONMENT_ID: ${{ vars.BOT_ENVIRONMENT_ID }}
+          CONSOLE_WORKSPACE: ${{ vars.CONSOLE_WORKSPACE || 'default' }}
+          MERGE_BUDGET_CENTS: ${{ vars.MERGE_BUDGET_CENTS || '400' }}
+        run: node merge-gate.ts
