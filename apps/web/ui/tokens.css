@@ -1,0 +1,31 @@
+:root {
+  --yoyo-font-body: system-ui, "Noto Sans KR", sans-serif;
+  --yoyo-color-background: #f8f5ef;
+  --yoyo-color-surface: #ffffff;
+  --yoyo-color-text: #201c25;
+  --yoyo-color-muted: #595461;
+  --yoyo-color-action: #5428a5;
+  --yoyo-color-on-action: #ffffff;
+  --yoyo-color-error: #a52437;
+  --yoyo-color-focus: #6841c8;
+  --yoyo-space-1: 0.25rem;
+  --yoyo-space-2: 0.5rem;
+  --yoyo-space-3: 0.75rem;
+  --yoyo-space-4: 1rem;
+  --yoyo-space-6: 1.5rem;
+  --yoyo-radius-control: 0.5rem;
+  --yoyo-radius-card: 0.875rem;
+  --yoyo-shadow-card: 0 0.25rem 1rem rgb(32 28 37 / 10%);
+}
+
+[data-yoyo-theme="dashboard"] {
+  --yoyo-color-background: #171620;
+  --yoyo-color-surface: #242333;
+  --yoyo-color-text: #faf8ff;
+  --yoyo-color-muted: #c6c2d3;
+  --yoyo-color-action: #d2beff;
+  --yoyo-color-on-action: #231640;
+  --yoyo-color-error: #ffb4bf;
+  --yoyo-color-focus: #dccbff;
+  --yoyo-shadow-card: 0 0.25rem 1rem rgb(0 0 0 / 25%);
+}
