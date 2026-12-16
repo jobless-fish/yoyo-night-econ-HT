@@ -17,13 +17,13 @@ async function snapshot(client: APIRequestContext, role: Role): Promise<Snapshot
 }
 
 const mapTestKey = "yoyo-e2e-map";
-const checkMap = process.env.VITE_NAVER_MAP_KEY_ID === mapTestKey;
+const checkMap = process.env.VITE_KAKAO_MAP_JS_KEY === mapTestKey;
 
-async function stubNaverMap(page: Page) {
-  await page.route("https://oapi.map.naver.com/openapi/v3/maps.js?*", async route => {
+async function stubKakaoMap(page: Page) {
+  await page.route("https://dapi.kakao.com/v2/maps/sdk.js?*", async route => {
     const params = new URL(route.request().url()).searchParams;
-    expect(params.get("ncpKeyId")).toBe(mapTestKey);
-    expect(params.get("callback")).toBe("yoyoNaverMapReady");
+    expect(params.get("appkey")).toBe(mapTestKey);
+    expect(params.get("autoload")).toBe("false");
     await route.fulfill({ contentType: "application/javascript", body: `(() => {
       let canvas;
       class Map {
@@ -39,18 +39,17 @@ async function stubNaverMap(page: Page) {
         }
         setMap() { this.element.remove(); }
       }
-      window.naver = { maps: { Map, Marker, LatLng: class {},
-        Event: {
+      window.kakao = { maps: { Map, Marker, LatLng: class {}, load: callback => callback(),
+        event: {
           addListener(marker, event, handler) {
-            marker.element.addEventListener(event, handler);
-            return { marker, event, handler };
+            if (event === "tilesloaded") queueMicrotask(handler);
+            else marker.element.addEventListener(event, handler);
           },
-          removeListener({ marker, event, handler }) {
-            marker.element.removeEventListener(event, handler);
+          removeListener(marker, event, handler) {
+            if (event !== "tilesloaded") marker.element.removeEventListener(event, handler);
           }
         }
       }};
-      window.yoyoNaverMapReady();
     })();` });
   });
 }
@@ -64,9 +63,9 @@ test("발행 → 수락 → 도착 → 착석 → 쿠폰과 대시보드 동기�
   try {
     const owner = await ownerContext.newPage();
     const dashboard = await dashboardContext.newPage();
-    if (checkMap) await Promise.all([stubNaverMap(guest), stubNaverMap(dashboard)]);
+    if (checkMap) await Promise.all([stubKakaoMap(guest), stubKakaoMap(dashboard)]);
     await Promise.all([guest.goto("/guest"), owner.goto("/owner"), dashboard.goto("/admin")]);
-    if (!process.env.VITE_NAVER_MAP_KEY_ID) {
+    if (!process.env.VITE_KAKAO_MAP_JS_KEY) {
       await expect(guest.getByText("지도 연결 전에도 아래 목록을 이용할 수 있어요.")).toBeVisible();
     }
     await expect(guest.getByText("실시간 연결", { exact: true })).toBeVisible();
@@ -80,6 +79,12 @@ test("발행 → 수락 → 도착 → 착석 → 쿠폰과 대시보드 동기�
       await expect(mapButton).toBeFocused();
       await mapButton.click();
       await expect(guest.locator(".seongsu-map-canvas")).toHaveAttribute("data-panned", "true");
+    }
+    if (checkMap) {
+      await guest.unroute("https://dapi.kakao.com/v2/maps/sdk.js?*");
+      await guest.route("https://dapi.kakao.com/v2/maps/sdk.js?*", route => route.abort());
+      await guest.reload();
+      await expect(guest.getByText("지도를 불러오지 못했어요. 아래 목록은 계속 이용할 수 있어요.")).toBeVisible();
     }
     await guest.getByTestId("accept-request").click();
     await expect(owner.getByText("자리 확보", { exact: true })).toBeVisible();
@@ -122,9 +127,7 @@ test("발행 → 수락 → 도착 → 착석 → 쿠폰과 대시보드 동기�
       await expect(dashboard.getByTestId("dashboard-real-match")).toHaveClass(/map-selected/);
       await dashboard.getByRole("button", { name: "요요 시연 매장 지도에서 보기" }).click();
       await expect(dashboard.locator(".seongsu-map-canvas")).toHaveAttribute("data-panned", "true");
-      await dashboard.evaluate(() => Reflect.get(window, "navermap_authFailure")());
-      await expect(dashboard.getByText("지도를 불러오지 못했어요. 아래 목록은 계속 이용할 수 있어요.")).toBeVisible();
-      await expect(dashboard.getByTestId("dashboard-real-match")).toBeVisible();
+
     }
     await guest.reload();
     await expect(guest.getByTestId("benefit-coupon")).toBeVisible();

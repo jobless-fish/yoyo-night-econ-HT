@@ -3,15 +3,16 @@ type MapInstance = { panTo(position: object): void };
 type Marker = { setMap(map: MapInstance | null): void };
 type Maps = {
   LatLng: new (latitude: number, longitude: number) => object;
-  Map: new (element: HTMLElement, options: { center: object; zoom: number }) => MapInstance;
+  Map: new (element: HTMLElement, options: { center: object; level: number }) => MapInstance;
   Marker: new (options: { map: MapInstance; position: object; title: string }) => Marker;
-  Event: {
-    addListener(marker: Marker, event: "click", handler: () => void): object;
-    removeListener(listener: object): void;
+  load(callback: () => void): void;
+  event: {
+    addListener(target: Marker | MapInstance, event: "click" | "tilesloaded", handler: () => void): void;
+    removeListener(target: Marker | MapInstance, event: "click" | "tilesloaded", handler: () => void): void;
   };
 };
 
-type MapsWindow = Window & { naver?: { maps: Maps }; navermap_authFailure?: () => void; yoyoNaverMapReady?: () => void };
+type MapsWindow = Window & { kakao?: { maps: Maps } };
 
 const seongsu: Coordinates = [37.5445, 127.0559];
 // Only show locations known to the demo. Registered store names are not geocoded.
@@ -38,12 +39,12 @@ export function createSeongsuMap() {
   let map: MapInstance | undefined;
   let maps: Maps | undefined;
   let failed = false;
-  const markers = new Map<string, { marker: Marker; listener: object }>();
+  const markers = new Map<string, { marker: Marker; listener: () => void }>();
 
   function removeMarker(store: string) {
     const item = markers.get(store);
     if (!item) return;
-    maps?.Event.removeListener(item.listener);
+    maps?.event.removeListener(item.marker, "click", item.listener);
     item.marker.setMap(null);
     markers.delete(store);
   }
@@ -71,13 +72,14 @@ export function createSeongsuMap() {
       if (!coordinates) continue;
       const position = new sdk.LatLng(...coordinates);
       const marker = new sdk.Marker({ map: instance, position, title: name });
-      const listener = sdk.Event.addListener(marker, "click", () => {
+      const listener = () => {
         const entry = entries.find(item => item.store === name);
         const control = entry?.element.querySelector<HTMLButtonElement>(".map-store-button");
         if (!entry || !control) return;
         select(name, entry.element);
         control.focus({ preventScroll: true });
-      });
+      };
+      sdk.event.addListener(marker, "click", listener);
       markers.set(name, { marker, listener });
     }
 
@@ -100,49 +102,59 @@ export function createSeongsuMap() {
     }
   }
 
-  const key = import.meta.env.VITE_NAVER_MAP_KEY_ID?.trim();
+  const key = import.meta.env.VITE_KAKAO_MAP_JS_KEY?.trim();
   if (key) {
     status.textContent = "지도를 불러오는 중이에요.";
-    const mapWindow = window as MapsWindow;
     const script = document.createElement("script");
-    const previousAuthFailure = mapWindow.navermap_authFailure;
-    const previousReady = mapWindow.yoyoNaverMapReady;
     const timeout = window.setTimeout(fail, 8000);
+    let loadingMap: MapInstance | undefined;
+    let closed = false;
+
+    function stopLoading() {
+      window.clearTimeout(timeout);
+      if (loadingMap) maps?.event.removeListener(loadingMap, "tilesloaded", ready);
+      loadingMap = undefined;
+    }
 
     function fail() {
       failed = true;
-      window.clearTimeout(timeout);
-      for (const store of markers.keys()) removeMarker(store);
-      for (const entry of entries) {
-        entry.element.querySelector(".map-store-button")?.remove();
-        entry.element.classList.remove("map-selected");
-      }
+      stopLoading();
       canvas.hidden = true;
       status.textContent = "지도를 불러오지 못했어요. 아래 목록은 계속 이용할 수 있어요.";
     }
 
-    mapWindow.navermap_authFailure = fail;
-    script.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(key)}&callback=yoyoNaverMapReady`;
+    function ready() {
+      if (closed || failed) return;
+      map = loadingMap;
+      stopLoading();
+      sync();
+    }
+
+    script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false`;
     script.async = true;
     script.onerror = fail;
-    mapWindow.yoyoNaverMapReady = () => {
-      maps = mapWindow.naver?.maps;
-      if (!maps || failed) { fail(); return; }
-      window.clearTimeout(timeout);
-      try {
-        canvas.hidden = false;
-        map = new maps.Map(canvas, { center: new maps.LatLng(...seongsu), zoom: 15 });
-        sync();
-      } catch {
-        fail();
-      }
+    script.onload = () => {
+      const sdk = (window as MapsWindow).kakao?.maps;
+      if (closed || failed) return;
+      if (!sdk?.load) { fail(); return; }
+      sdk.load(() => {
+        if (closed || failed) return;
+        maps = sdk;
+        try {
+          canvas.hidden = false;
+          loadingMap = new sdk.Map(canvas, { center: new sdk.LatLng(...seongsu), level: 4 });
+          sdk.event.addListener(loadingMap, "tilesloaded", ready);
+        } catch {
+          fail();
+        }
+      });
     };
     document.head.append(script);
     window.addEventListener("pagehide", () => {
-      window.clearTimeout(timeout);
+      closed = true;
+      stopLoading();
+      script.onload = null;
       script.onerror = null;
-      mapWindow.navermap_authFailure = previousAuthFailure;
-      mapWindow.yoyoNaverMapReady = previousReady;
       for (const store of markers.keys()) removeMarker(store);
     }, { once: true });
   } else {
