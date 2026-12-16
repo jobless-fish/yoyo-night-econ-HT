@@ -59,10 +59,15 @@ function renderHome() {
 }
 
 function addOffer(container: HTMLElement, offer: Offer, action: (control: HTMLButtonElement) => void) {
-  const card = element("article", undefined, "offer");
-  const details = element("div");
-  details.append(element("h3", offer.store), element("p", `${offer.table} · ${offer.partySize}인 · ${formatTime(offer.expiresAt)}까지`, "muted"));
-  details.append(element("strong", `${offer.benefit.label} · ${money.format(offer.benefit.amountWon)}원`, "benefit"));
+  const card = element("article", undefined, "offer card");
+  const details = element("div", undefined, "offer-details");
+  const store = element("h3", undefined, "offer-store");
+  const available = element("i", undefined, "ok");
+  available.setAttribute("aria-hidden", "true");
+  if (!offer.held) store.append(available);
+  store.append(document.createTextNode(offer.store));
+  details.append(store, element("p", `${offer.table} · ${offer.partySize}인 · ${formatTime(offer.expiresAt)}까지`, "note muted"));
+  details.append(element("strong", `${offer.benefit.label} · ${money.format(offer.benefit.amountWon)}원`, "bd-gift benefit"));
   const choose = button("이 혜택 고르기", "accept-request");
   choose.addEventListener("click", () => action(choose));
   card.append(details, choose);
@@ -148,7 +153,7 @@ async function run(role: Role) {
   const nav = document.querySelector<HTMLAnchorElement>(`nav a[href="${paths[role]}"]`);
   nav?.setAttribute("aria-current", "page");
   const hero = element("section", undefined, `hero ${role}-hero`);
-  const connection = element("span", "연결 중", "status-chip");
+  const connection = element("span", "연결 중", "status-chip live offline");
   connection.setAttribute("role", "status");
   hero.append(element("p", labels[role], "hero-label"), element("h1", title[role]), connection);
   const content = element("div", undefined, "content");
