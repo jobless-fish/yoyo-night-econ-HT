@@ -96,6 +96,33 @@ test("@api 인허가와 사업자 상태의 실제 응답 매핑 및 부정 결�
   expect(await provider.business(fixtureBusinessNumber)).toMatchObject({ source: "live", data: { status: "closed" } });
 });
 
+test("@api 인허가 숫자 성공 코드와 평면 응답의 조회 결과 없음", async () => {
+  let payload: unknown;
+  const provider = createOpenDataProviders({
+    permitKey: "fixture",
+    allowLiveChecks: true,
+    fetch: async () => Response.json(payload),
+  });
+  for (const resultCode of [0, "0", "00"]) {
+    const result = { header: { resultCode }, body: { totalCount: "0" } };
+    for (const shape of [result, { response: result }]) {
+      payload = shape;
+      expect(await provider.permit({ name: fixtureName, roadAddress: fixtureAddress })).toMatchObject({
+        source: "live", data: { status: "not_found", detail: null },
+      });
+    }
+  }
+  for (const data of [
+    { header: { resultCode: "10" }, body: { totalCount: 0 } },
+    { header: { resultCode: 0 }, body: { totalCount: "" } },
+  ]) {
+    payload = data;
+    expect(await provider.permit({ name: fixtureName, roadAddress: fixtureAddress })).toMatchObject({
+      source: "demo", reason: "provider_unavailable", data: { status: "unverified" },
+    });
+  }
+});
+
 test("@api 공개 시연의 조회 권한과 시연값 표시, 실패 시 영업 확인 차단", async ({ playwright }) => {
   const signer = createSessionSigner(randomBytes(32), false);
   let sent = 0;
