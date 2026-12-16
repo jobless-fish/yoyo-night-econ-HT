@@ -264,12 +264,19 @@ export async function createMatchingRepository(connectionString?: string) {
     },
     async seat(id: string, ownerId?: string) {
       const slug = await ownerSlug(ownerId);
-      const [match] = await db.query<{ state: string }>(`UPDATE matches m SET state = 'seated',
-        seated_at = COALESCE(m.seated_at, now())
-        FROM store_tables t JOIN stores s ON s.id = t.store_id
-        WHERE m.id = $1 AND m.table_id = t.id AND s.slug = $2
-          AND m.device_id IS NOT NULL AND m.state IN ('arrived', 'seated') RETURNING m.state`, [id, slug]);
-      if (!match) throw missingMatch();
+      await db.transact(async query => {
+        const [match] = await query<{ state: Match["state"] }>(`SELECT m.state
+          FROM matches m JOIN store_tables t ON m.table_id = t.id
+          JOIN stores s ON s.id = t.store_id
+          WHERE m.id = $1 AND s.slug = $2 AND m.device_id IS NOT NULL
+          FOR UPDATE OF m`, [id, slug]);
+        if (!match) throw missingMatch();
+        if (match.state === "seated") return;
+        if (match.state !== "arrived") {
+          throw new MatchError(409, "MATCH_NOT_SEATABLE", "도착 인증이 완료된 매칭만 착석 처리할 수 있어요.");
+        }
+        await query(`UPDATE matches SET state = 'seated', seated_at = now() WHERE id = $1`, [id]);
+      });
     },
   };
 }

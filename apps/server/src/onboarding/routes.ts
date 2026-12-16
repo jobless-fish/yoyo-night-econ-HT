@@ -75,6 +75,9 @@ export function onboardingRoutes(
     const isDemo = input.businessNumber === demoNumber && business.source === "demo" && business.reason === "sample" &&
       permit.source === "demo" && permit.reason === "sample";
     const isLive = business.source === "live" && permit.source === "live";
+    if ([business, permit].some(result => result.source === "demo" && result.reason === "provider_unavailable")) {
+      throw new MatchError(503, "VERIFICATION_UNAVAILABLE", "인증 기관에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.");
+    }
     if ((!isDemo && !isLive) || business.data.status !== "active" || permit.data.status !== "open") {
       throw new MatchError(422, "STORE_NOT_VERIFIED", "사업자 상태와 음식점 인허가의 영업 중 여부가 모두 확인돼야 등록할 수 있어요.");
     }

@@ -65,7 +65,7 @@ test("O1~O3 시연 매장 등록, 혜택 범위 확인, 저장한 매장으로 �
 test("@api 가입 저장에서 폐업·미확인·범위 밖 혜택을 거절", async ({ playwright }) => {
   const repository = await createMatchingRepository();
   const signer = createSessionSigner(randomBytes(32), false);
-  let state: "closed" | "unverified" | "active" = "closed";
+  let state: "closed" | "unavailable" | "active" = "closed";
   const provider = createOpenDataProviders({
     permitKey: "fixture",
     ntsKey: "fixture",
@@ -80,7 +80,7 @@ test("@api 가입 저장에서 폐업·미확인·범위 밖 혜택을 거절", 
           }] },
         } } });
       }
-      if (state === "unverified") return new Response("", { status: 503 });
+      if (state === "unavailable") return new Response("", { status: 503 });
       return Response.json({ status_code: "OK", data: [{
         b_no: "0000000000", b_stt_cd: state === "closed" ? "03" : "01",
       }] });
@@ -108,8 +108,16 @@ test("@api 가입 저장에서 폐업·미확인·범위 밖 혜택을 거절", 
     };
     const post = (data: StoreRegistration) => client.post(onboardingApi.register, { headers: ownerHeaders, data });
     expect(await (await post(input)).json()).toMatchObject({ error: "STORE_NOT_VERIFIED" });
-    state = "unverified";
-    expect(await (await post(input)).json()).toMatchObject({ error: "STORE_NOT_VERIFIED" });
+    state = "unavailable";
+    const verify = await client.post(onboardingApi.verify, {
+      headers: ownerHeaders,
+      data: { name: input.name, roadAddress: input.roadAddress, businessNumber: input.businessNumber },
+    });
+    expect(verify.status()).toBe(503);
+    expect(await verify.json()).toMatchObject({ error: "VERIFICATION_UNAVAILABLE" });
+    const unavailable = await post(input);
+    expect(unavailable.status()).toBe(503);
+    expect(await unavailable.json()).toMatchObject({ error: "VERIFICATION_UNAVAILABLE" });
     state = "active";
     expect(await (await post({ ...input, benefitWon: 24000 })).json()).toMatchObject({ error: "BENEFIT_OUT_OF_RANGE" });
     expect((await post({ ...input, certificate: null })).status()).toBe(400);
