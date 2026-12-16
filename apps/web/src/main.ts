@@ -1,0 +1,327 @@
+import jsQR from "jsqr";
+import QRCode from "qrcode";
+import { stateLabels, type Match, type Offer, type Role, type Snapshot } from "../../../packages/contracts/index.ts";
+import { formatTime, renderDashboard } from "../admin/matching-feed.ts";
+import { createServerStore, type ServerAction } from "./store/server-store.ts";
+import "../ui/tokens.css";
+
+const app = document.querySelector<HTMLElement>("#app")!;
+const feedback = document.querySelector<HTMLElement>("#feedback")!;
+const labels = { guest: "손님 화면", owner: "사장님 화면", dashboard: "운영 대시보드" };
+const paths = { guest: "/guest", owner: "/owner", dashboard: "/admin" };
+const title = { guest: "오늘 갈 골목 가게", owner: "빈 테이블을 매칭하세요", dashboard: "실시간 매칭 현황" };
+const money = new Intl.NumberFormat("ko-KR");
+
+function element<Tag extends keyof HTMLElementTagNameMap>(tag: Tag, text?: string, className?: string) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function button(label: string, testId?: string, secondary = false) {
+  const control = element("button", label, secondary ? "button secondary" : "button");
+  control.type = "button";
+  if (testId) control.dataset.testid = testId;
+  return control;
+}
+
+function panel(heading: string) {
+  const section = element("section", undefined, "panel");
+  section.append(element("h2", heading));
+  return section;
+}
+
+function locationOfGuest(): Promise<GeolocationCoordinates> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error("브라우저에서 위치 인증을 사용할 수 없어요."));
+    navigator.geolocation.getCurrentPosition(
+      position => resolve(position.coords),
+      () => reject(new Error("위치 권한을 허용하고 매장 가까이에서 다시 시도하세요.")),
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 },
+    );
+  });
+}
+
+function renderHome() {
+  const hero = element("section", undefined, "hero home-hero");
+  hero.append(element("h1", "오늘 밤, 빈자리를 찾아요"), element("p", "근처 매장의 매칭요청을 보고 가고 싶은 곳을 골라보세요."));
+  const links = element("div", undefined, "entry-grid");
+  for (const role of ["guest", "owner", "dashboard"] as const) {
+    const link = element("a", undefined, "entry");
+    link.href = paths[role];
+    link.append(element("strong", labels[role]), element("span", "→"));
+    links.append(link);
+  }
+  app.replaceChildren(hero, links);
+}
+
+function addOffer(container: HTMLElement, offer: Offer, action: (control: HTMLButtonElement) => void) {
+  const card = element("article", undefined, "offer");
+  const details = element("div");
+  details.append(element("h3", offer.store), element("p", `${offer.table} · ${offer.partySize}인 · ${formatTime(offer.expiresAt)}까지`, "muted"));
+  details.append(element("strong", `${offer.benefit.label} · ${money.format(offer.benefit.amountWon)}원`, "benefit"));
+  const choose = button("이 혜택 고르기", "accept-request");
+  choose.addEventListener("click", () => action(choose));
+  card.append(details, choose);
+  container.append(card);
+}
+
+function arrivalPanel(match: Match, submit: (input: string, control: HTMLButtonElement) => void) {
+  const form = element("form", undefined, "arrival-form");
+  const label = element("label", "매장 QR 값");
+  label.htmlFor = "venue-qr";
+  const qr = element("input");
+  qr.id = "venue-qr";
+  qr.required = true;
+  qr.placeholder = "매장 QR에 표시된 값";
+  const controls = element("div", undefined, "actions");
+  const scan = button("카메라로 스캔", undefined, true);
+  const confirm = button("도착 인증", "scan-arrival-qr");
+  confirm.type = "submit";
+  controls.append(scan, confirm);
+  const video = element("video");
+  video.playsInline = true;
+  video.muted = true;
+  video.hidden = true;
+  const canvas = element("canvas");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  let stream: MediaStream | undefined;
+  let frame = 0;
+  function stop() {
+    for (const track of stream?.getTracks() ?? []) track.stop();
+    stream = undefined;
+    video.srcObject = null;
+    video.hidden = true;
+    cancelAnimationFrame(frame);
+  }
+  scan.addEventListener("click", async () => {
+    if (stream) {
+      stop();
+      return;
+    }
+    scan.disabled = true;
+    try {
+      if (!navigator.mediaDevices || !context) throw new Error("카메라를 사용할 수 없어요.");
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      if (!form.isConnected) { stop(); return; }
+      video.srcObject = stream;
+      video.hidden = false;
+      await video.play();
+      const read = () => {
+        if (!form.isConnected) { stop(); return; }
+        if (video.videoWidth && video.videoHeight) {
+          canvas.width = Math.min(640, video.videoWidth);
+          canvas.height = Math.round(canvas.width * video.videoHeight / video.videoWidth);
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const image = context.getImageData(0, 0, canvas.width, canvas.height);
+          const result = jsQR(image.data, image.width, image.height, { inversionAttempts: "dontInvert" });
+          if (result?.data) {
+            qr.value = result.data;
+            stop();
+            qr.focus();
+            return;
+          }
+        }
+        frame = requestAnimationFrame(read);
+      };
+      frame = requestAnimationFrame(read);
+    } catch {
+      stop();
+      feedback.textContent = "카메라를 열지 못했어요. 매장 QR 값을 직접 입력할 수 있어요.";
+    } finally {
+      scan.disabled = false;
+    }
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (match.arrivalToken) submit(qr.value.trim(), confirm);
+  });
+  form.append(label, qr, controls, video);
+  return { form, stop };
+}
+
+async function run(role: Role) {
+  document.title = `${labels[role]} · 요요`;
+  const nav = document.querySelector<HTMLAnchorElement>(`nav a[href="${paths[role]}"]`);
+  nav?.setAttribute("aria-current", "page");
+  const hero = element("section", undefined, "hero");
+  const connection = element("span", "연결 중", "status-chip");
+  connection.setAttribute("role", "status");
+  hero.append(element("p", labels[role], "hero-label"), element("h1", title[role]), connection);
+  const content = element("div", undefined, "content");
+  if (role === "dashboard") content.dataset.yoyoTheme = "dashboard";
+  app.append(hero, content);
+  const store = await createServerStore(role, online => {
+    connection.textContent = online ? "실시간 연결" : "다시 연결 중";
+    connection.classList.toggle("offline", !online);
+  });
+  let stopScanner: (() => void) | undefined;
+  const acceptKeys = new Map<string, string>();
+
+  async function act(action: ServerAction | (() => Promise<ServerAction>), control: HTMLButtonElement) {
+    const target = control.dataset.testid;
+    control.disabled = true;
+    feedback.textContent = "";
+    try {
+      await store.dispatch(typeof action === "function" ? await action() : action);
+      feedback.textContent = "처리되었습니다.";
+    } catch (error) {
+      feedback.textContent = error instanceof Error ? error.message : "잠시 후 다시 시도해 주세요.";
+      if (typeof action !== "function") await store.refresh().catch(() => undefined);
+    } finally {
+      control.disabled = false;
+      if (!control.isConnected && target) {
+        content.querySelector<HTMLButtonElement>(`[data-testid="${target}"]`)?.focus();
+      }
+    }
+  }
+
+  function renderGuest(snapshot: Readonly<Snapshot>) {
+    const current = snapshot.matches.find(match => match.state === "held" || match.state === "arrived");
+    if (current) {
+      const section = panel(stateLabels[current.state]);
+      section.append(element("p", `${current.store} · ${current.table}`),
+        element("p", `${current.benefit.label} · ${money.format(current.benefit.amountWon)}원`, "benefit"),
+        element("p", current.state === "held" ? `${formatTime(current.holdUntil)}까지 매장에 도착하세요.` : "사장님의 착석 확인을 기다리고 있어요.", "muted"));
+      if (current.state === "held" && current.arrivalToken) {
+        const token = current.arrivalToken;
+        const arrival = arrivalPanel(current, (qr, control) => {
+          void act(async () => {
+            const { latitude, longitude } = await locationOfGuest();
+            return { type: "arrive", id: current.id, input: { qr, token, latitude, longitude } };
+          }, control);
+        });
+        section.append(arrival.form);
+        stopScanner = arrival.stop;
+      }
+      content.append(section);
+      return;
+    }
+    const latest = snapshot.matches[0];
+    if (latest?.state === "seated") {
+      const coupon = panel("혜택 쿠폰");
+      coupon.classList.add("coupon");
+      coupon.dataset.testid = "benefit-coupon";
+      coupon.append(element("p", latest.store), element("strong", `${latest.benefit.label} · ${money.format(latest.benefit.amountWon)}원`, "benefit"));
+      content.append(coupon);
+    } else if (latest?.state === "expired") {
+      content.append(element("p", "홀드 시간이 끝났어요. 30분 후 다시 요청할 수 있어요.", "panel"));
+    }
+    const offers = panel("주변 매칭요청");
+    if (snapshot.offers.length === 0) offers.append(element("p", "지금 받은 매칭요청이 없어요.", "muted"));
+    for (const offer of snapshot.offers) {
+      addOffer(offers, offer, control => {
+        const key = acceptKeys.get(offer.id) ?? crypto.randomUUID();
+        acceptKeys.set(offer.id, key);
+        void act({ type: "accept", id: offer.id, key }, control);
+      });
+    }
+    content.append(offers);
+  }
+
+  function renderOwner(snapshot: Readonly<Snapshot>) {
+    const publish = panel("매칭요청 보내기");
+    const form = element("form", undefined, "publish-form");
+    const select = element("select");
+    select.id = "table";
+    for (const table of snapshot.tables) {
+      const option = element("option", `${table.label}${table.available ? "" : " · 이용 중"}`);
+      option.value = table.id;
+      option.disabled = !table.available;
+      select.append(option);
+    }
+    const tableLabel = element("label", "테이블");
+    tableLabel.htmlFor = select.id;
+    const party = element("input");
+    party.id = "party-size";
+    party.type = "number";
+    party.min = "1";
+    party.value = "4";
+    party.required = true;
+    const partyLabel = element("label", "인원");
+    partyLabel.htmlFor = party.id;
+    const benefit = element("select");
+    benefit.id = "benefit";
+    for (const [value, label] of [["preset", "시연용 4,000원 금액할인"], ["percentage", "10% 금액할인"]]) {
+      const option = element("option", label);
+      option.value = value;
+      benefit.append(option);
+    }
+    const benefitLabel = element("label", "기준 혜택");
+    benefitLabel.htmlFor = benefit.id;
+    const submit = button("매칭요청 보내기", "publish-request");
+    submit.type = "submit";
+    submit.disabled = !snapshot.tables.some(table => table.available);
+    function selectCapacity() {
+      party.max = String(snapshot.tables.find(table => table.id === select.value)?.capacity ?? 1);
+      if (Number(party.value) > Number(party.max)) party.value = party.max;
+    }
+    selectCapacity();
+    select.addEventListener("change", selectCapacity);
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      void act({ type: "publish", input: {
+        tableId: select.value, partySize: Number(party.value),
+        benefit: benefit.value === "percentage" ? "percentage" : "preset",
+      } }, submit);
+    });
+    form.append(tableLabel, select, partyLabel, party, benefitLabel, benefit, submit);
+    publish.append(form);
+    for (const offer of snapshot.offers) publish.append(element("p", `${offer.table} 매칭요청 전송됨 · ${formatTime(offer.expiresAt)}까지`, "muted"));
+    const matches = panel("테이블 매칭");
+    if (snapshot.matches.length === 0) matches.append(element("p", "아직 수락한 손님이 없어요.", "muted"));
+    for (const match of snapshot.matches) {
+      const item = element("article", undefined, "feed-item");
+      item.append(element("strong", match.table), element("span", stateLabels[match.state], "status-chip"));
+      if (match.state === "arrived") {
+        const confirm = button("착석 완료", "confirm-seating");
+        confirm.addEventListener("click", () => { void act({ type: "seat", id: match.id }, confirm); });
+        item.append(confirm);
+      }
+      matches.append(item);
+    }
+    if (snapshot.venueQr) {
+      const qr = element("details", undefined, "panel qr-panel");
+      qr.append(element("summary", "시연 매장 QR"));
+      const image = element("img");
+      image.alt = "시연 매장 도착 인증 QR";
+      image.width = 176;
+      image.height = 176;
+      const text = element("code", snapshot.venueQr, "muted");
+      text.dataset.testid = "venue-qr-value";
+      void QRCode.toDataURL(snapshot.venueQr, { width: 176, margin: 2 }).then(url => { image.src = url; }).catch(() => image.remove());
+      qr.append(image, text);
+      content.append(publish, matches, qr);
+    } else {
+      content.append(publish, matches);
+    }
+  }
+
+  function render(snapshot: Readonly<Snapshot>) {
+    stopScanner?.();
+    stopScanner = undefined;
+    content.replaceChildren();
+    if (role === "guest") renderGuest(snapshot);
+    if (role === "owner") renderOwner(snapshot);
+    if (role === "dashboard") renderDashboard(content, snapshot.matches);
+  }
+
+  render(await store.getSnapshot());
+  store.subscribe(render);
+  // Close media and live connection when navigating, including pages stored by the browser back cache.
+  window.addEventListener("pagehide", () => { stopScanner?.(); store.close(); }, { once: true });
+  window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
+}
+
+const route = location.pathname === "/guest" ? "guest" : location.pathname === "/owner" ? "owner" : location.pathname === "/admin" ? "dashboard" : undefined;
+if (route) {
+  void run(route).catch(() => {
+    const retry = button("다시 연결");
+    retry.addEventListener("click", () => location.reload());
+    app.append(element("p", "시연 화면을 열지 못했어요.", "panel"), retry);
+  }).finally(() => { app.setAttribute("aria-busy", "false"); });
+} else {
+  renderHome();
+  app.setAttribute("aria-busy", "false");
+}

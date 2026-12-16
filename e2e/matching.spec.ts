@@ -1,0 +1,116 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { api, type Role, type Snapshot, type Publish } from "../packages/contracts/index.ts";
+
+const venue = { latitude: 37.5445, longitude: 127.0559 };
+
+async function session(client: APIRequestContext, role: Role) {
+  expect((await client.post(api.session, { data: { role } })).ok()).toBeTruthy();
+}
+
+async function snapshot(client: APIRequestContext, role: Role): Promise<Snapshot> {
+  const response = await client.get(api.snapshot, { headers: { "X-Yoyo-Role": role } });
+  expect(response.ok()).toBeTruthy();
+  return response.json();
+}
+
+test("발행 → 수락 → 도착 → 착석 → 쿠폰과 대시보드 동기화", async ({ browser, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(venue);
+  const guest = await context.newPage();
+  const ownerContext = await browser.newContext();
+  const dashboardContext = await browser.newContext();
+  try {
+    const owner = await ownerContext.newPage();
+    const dashboard = await dashboardContext.newPage();
+    await Promise.all([guest.goto("/guest"), owner.goto("/owner"), dashboard.goto("/admin")]);
+    await expect(guest.getByText("실시간 연결", { exact: true })).toBeVisible();
+    await expect(owner.getByText("실시간 연결", { exact: true })).toBeVisible();
+    await expect(dashboard.getByText("실시간 연결", { exact: true })).toBeVisible();
+    await owner.getByTestId("publish-request").click();
+    await expect(guest.getByTestId("accept-request")).toBeVisible();
+    await guest.getByTestId("accept-request").click();
+    await expect(owner.getByText("자리 확보", { exact: true })).toBeVisible();
+    await owner.getByText("시연 매장 QR", { exact: true }).click();
+    const qr = (await owner.getByTestId("venue-qr-value").innerText()).trim();
+    const qrImage = await owner.getByRole("img", { name: "시연 매장 도착 인증 QR" }).getAttribute("src");
+    expect(qrImage).toMatch(/^data:image\/png/);
+    await guest.evaluate(source => {
+      Object.defineProperty(navigator.mediaDevices, "getUserMedia", { value: async () => {
+        const image = new Image();
+        image.src = source!;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = 320;
+        canvas.height = 320;
+        const drawing = canvas.getContext("2d")!;
+        const draw = () => {
+          drawing.imageSmoothingEnabled = false;
+          drawing.drawImage(image, 0, 0, 320, 320);
+        };
+        const stream = canvas.captureStream(5);
+        draw();
+        const timer = setInterval(draw, 150);
+        for (const track of stream.getTracks()) {
+          const original = track.stop.bind(track);
+          track.stop = () => { clearInterval(timer); original(); };
+        }
+        return stream;
+      } });
+    }, qrImage);
+    await guest.getByRole("button", { name: "카메라로 스캔" }).click();
+    await expect(guest.getByLabel("매장 QR 값")).toHaveValue(qr);
+    await guest.getByTestId("scan-arrival-qr").click();
+    await expect(owner.getByTestId("confirm-seating")).toBeVisible();
+    await owner.getByTestId("confirm-seating").click();
+    await expect(guest.getByTestId("benefit-coupon")).toContainText("4,000원");
+    await expect(dashboard.getByTestId("dashboard-real-match")).toContainText("실제 매칭");
+    await guest.reload();
+    await expect(guest.getByTestId("benefit-coupon")).toBeVisible();
+  } finally {
+    await ownerContext.close();
+    await dashboardContext.close();
+  }
+});
+
+test("@api 기준선 거절, 동시 수락, 멱등 키, 잘못된 QR과 중복 도착", async ({ playwright, baseURL }) => {
+  const owner = await playwright.request.newContext({ baseURL });
+  const first = await playwright.request.newContext({ baseURL });
+  const second = await playwright.request.newContext({ baseURL });
+  try {
+    await Promise.all([session(owner, "owner"), session(first, "guest"), session(second, "guest")]);
+    const ownerHeaders = { "X-Yoyo-Role": "owner" };
+    const guestHeaders = { "X-Yoyo-Role": "guest" };
+    const state = await snapshot(owner, "owner");
+    const table = state.tables.find(table => table.available);
+    expect(table, "a free demo table").toBeDefined();
+    if (!table) throw new Error("Demo seed has no available table");
+    const publish: Publish = { tableId: table.id, partySize: 4, benefit: "preset" };
+    expect((await owner.post(api.offers, { headers: ownerHeaders, data: { ...publish, partySize: 1 } })).status()).toBe(422);
+    expect((await owner.post(api.offers, { headers: ownerHeaders, data: { ...publish, benefit: "liquor" } })).status()).toBe(422);
+    expect((await first.post(api.offers, { headers: guestHeaders, data: publish })).status()).toBe(403);
+    const created = await owner.post(api.offers, { headers: ownerHeaders, data: publish });
+    expect(created.status()).toBe(201);
+    const { id } = await created.json();
+    const contenders = [first, second].map(client => ({ client, headers: { ...guestHeaders, "Idempotency-Key": randomUUID() } }));
+    const results = await Promise.all(contenders.map(({ client, headers }) => client.post(api.accept(id), { headers })));
+    expect(results.map(result => result.status()).sort()).toEqual([200, 409]);
+
+    const winnerIndex = results.findIndex(result => result.ok());
+    const winner = contenders[winnerIndex];
+    const accepted = await results[winnerIndex].json();
+    expect(await (await winner.client.post(api.accept(id), { headers: winner.headers })).json()).toEqual(accepted);
+
+    const match = (await snapshot(winner.client, "guest")).matches[0];
+    const arrival = { ...venue, qr: state.venueQr, token: match.arrivalToken };
+    const url = api.arrive(match.id);
+    expect((await winner.client.post(url, { headers: guestHeaders, data: { ...arrival, qr: "another-store" } })).status()).toBe(422);
+    expect((await winner.client.post(url, { headers: guestHeaders, data: { ...arrival, latitude: 0 } })).status()).toBe(422);
+    expect((await winner.client.post(url, { headers: guestHeaders, data: arrival })).status()).toBe(200);
+    expect((await winner.client.post(url, { headers: guestHeaders, data: arrival })).status()).toBe(409);
+    expect((await owner.post(api.seat(match.id), { headers: ownerHeaders })).status()).toBe(200);
+    expect((await owner.post(api.seat(match.id), { headers: ownerHeaders })).status()).toBe(200);
+  } finally {
+    await Promise.all([owner.dispose(), first.dispose(), second.dispose()]);
+  }
+});
