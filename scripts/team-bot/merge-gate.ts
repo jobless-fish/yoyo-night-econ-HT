@@ -1,10 +1,10 @@
-// 병합 심사 봇 — 각자 이름 브랜치를 main에 넣을지 판단하고, 디스코드 투표에서 전원 ✅면 병합합니다.
+// 병합 심사 봇 — 각자 역할 브랜치를 main에 넣을지 판단하고, 디스코드 투표에서 전원 ✅면 병합합니다.
 //
 //   judge (매시)   먼저 tally를 돈 뒤, 브랜치마다 main과 비교 → CI · 충돌은 봇이 먼저 거름
 //                  → 남은 후보를 Managed Agent 세션 하나가 심사 → "merge"면 디스코드 투표, "hold"면 PR에 할 일
 //   tally (10분)   투표 중인 PR(라벨 merge-vote)의 ✅ · ❌를 세서 전원 ✅면 병합, ❌ 하나 · 새 커밋 · 만료면 취소
 //
-// 상태는 봇이 만든 PR("[병합] A 박은서 · eunseo → main") 본문 맨 끝의 <!-- merge-gate {...} --> 주석에 둡니다.
+// 상태는 봇이 만든 PR("[병합] A 박은서 · a-frontend → main") 본문 맨 끝의 <!-- merge-gate {...} --> 주석에 둡니다.
 //
 // 필요한 환경 변수
 //   GITHUB_TOKEN              Actions 기본 토큰 (contents · pull-requests: write)
@@ -16,7 +16,7 @@
 // 선택
 //   MERGE_BUDGET_CENTS (기본 400) · DEADLINE_MINUTES (기본 20) · CI_IGNORE (기본 next-task,merge-gate,progress)
 //   NEXT_TASK_AFTER_MERGE=off  병합 뒤 다음 작업 봇(next-task.yml)을 main으로 깨우지 않음
-//   FORCE=1  active 기간 · 조용한 시간 무시      FORCE_BRANCH=eunseo  같은 커밋이어도 그 브랜치를 다시 심사
+//   FORCE=1  active 기간 · 조용한 시간 무시      FORCE_BRANCH=a-frontend  같은 커밋이어도 그 브랜치를 다시 심사
 //   DRY_RUN=1  GitHub · 디스코드에 쓰지 않고, 에이전트도 부르지 않고 할 일만 출력
 import Anthropic from "@anthropic-ai/sdk";
 import { existsSync, readFileSync } from "node:fs";

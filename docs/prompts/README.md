@@ -22,7 +22,7 @@ WBS(`docs/WBS.md`)의 작업 묶음을 코딩 에이전트에게 맡기는 방�
    - **Claude Code** — Opus 5.5, effort `medium` 이상. 루트의 `CLAUDE.md`가 `AGENTS.md`를 불러옵니다.
    - **GPT 6.2 SOL 계열 도구** — `AGENTS.md`를 프로젝트 지침으로 읽는 도구면 그대로, 아니면 초기 프롬프트의 첫 줄(“AGENTS.md를 먼저 읽어라”)이 대신합니다.
 3. 내 역할 파일(`roles/`)의 `settings.local.json`을 `.claude/settings.local.json`으로 저장 — 남의 폴더를 에이전트가 고치지 못하게 막습니다 (Claude Code 전용, git에 올라가지 않음).
-4. 내 이름 브랜치를 받습니다: `git fetch origin && git switch <내 브랜치>` (이름은 `docs/team.json`). 세션을 2개 쓰는 사람(A · B · C)은 두 번째 세션을 다른 작업 폴더에서: `claude --worktree W1-9` 또는 `git worktree add ../yoyo-W1-9 -b eunseo-W1-9` — 끝나면 내 브랜치로 `git merge`.
+4. 내 역할 브랜치를 받습니다: `git fetch origin && git switch <내 브랜치>` (이름은 `docs/team.json`). 세션을 2개 쓰는 사람(A · B · C)은 두 번째 세션을 다른 작업 폴더에서: `claude --worktree W1-9` 또는 `git worktree add ../yoyo-W1-9 -b a-frontend-W1-9` — 끝나면 내 브랜치로 `git merge`.
 5. 디스코드 채널 알림 켜기 — 🧭 다음 작업, 📊 진행률(30분마다), 🔀 병합 투표(매시, 나를 멘션).
 
 ## 2. WP 하나를 끝내는 표준 순서

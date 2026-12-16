@@ -27,7 +27,7 @@
 30분마다 ─▶ progress.yml ─▶ 커밋 메시지의 WP ID + docs/progress.json ─▶ 웹후크 📊
 ```
 
-- 봇이 브랜치마다 PR `[병합] A 박은서 · eunseo → main`을 하나 만들어 상태를 기록합니다(본문 끝 `<!-- merge-gate … -->`). 이 PR은 닫지 말고 브랜치에 계속 push하세요. 병합된 뒤 새 커밋이 오면 새 PR이 열립니다.
+- 봇이 브랜치마다 PR `[병합] A 박은서 · a-frontend → main`을 하나 만들어 상태를 기록합니다(본문 끝 `<!-- merge-gate … -->`). 이 PR은 닫지 말고 브랜치에 계속 push하세요. 병합된 뒤 새 커밋이 오면 새 PR이 열립니다.
 - 디스코드 웹후크 URL · 봇 토큰은 Actions만 알고, Claude 에이전트는 모릅니다. 에이전트는 결과 파일만 쓰고 전송 · 병합은 Actions가 합니다.
 
 ## 0. 준비물
@@ -146,7 +146,7 @@ docs/WBS.md  docs/progress.json  docs/team.json  docs/prompts/  docs/team-bot-se
 AGENTS.md  CLAUDE.md  .claude/settings.json  .gitignore
 ```
 
-2. **`docs/team.json`의 `branch`를 실제 브랜치 이름으로** 고칩니다 (지금 `eunseo` · `hyungjun` · `junbeom` · `jiye` · `eojin`은 임시 값). 브랜치가 main보다 먼저 만들어졌다면 main 첫 커밋 뒤에 각 브랜치에서 `git merge origin/main`을 한 번 해 두세요.
+2. **브랜치는 역할별로** `a-frontend` · `b-backend` · `c-data` · `d-design` · `e-pm`입니다(`docs/team.json`의 `branch`). 이름을 바꾸면 GitHub 브랜치와 `docs/team.json`을 같이 바꿉니다. 브랜치가 main보다 먼저 만들어졌다면 main 첫 커밋 뒤에 각 브랜치에서 `git merge origin/main`을 한 번 해 두세요.
 
 ## 4. 시험
 
