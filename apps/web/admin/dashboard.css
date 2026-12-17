@@ -69,3 +69,6 @@ body:has(.dashboard-layout) .shell { width: min(calc(100% - 2rem), 112rem); }
   .dash-kpi { padding-block: 0.5rem; }
   .dash-kpi-value, .dash-hero strong { font-size: 1.5rem; }
 }
+
+/* 숫자 자릿수 고정 — 실시간 값이 바뀌어도 폭이 흔들리지 않게 (web-design-guidelines, 12/17) */
+.dash-hero strong, .dash-kpi-value { font-variant-numeric: tabular-nums; }
