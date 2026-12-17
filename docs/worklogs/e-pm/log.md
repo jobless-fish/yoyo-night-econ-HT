@@ -26,3 +26,12 @@
 - 계약 · 영향과 B 승인·관련 리뷰 링크(해당 시)
 - 남은 일 · 차단 요인, 필요한 담당자와 다음 작업
 ```
+
+## 2026-12-17 10:34 KST · W1-8 · Vercel 시연판의 손님 지도·매칭 카드 이식
+
+- 상태 · 구현 및 로컬 자동검증. 실제 심사용 주소와 실기기 검증 대기.
+- 변경 · `apps/web/src/main.ts`와 `guest-offers.css`에 가로 카드, 이전·다음, 목록 전환 추가. `seongsu-map.ts`에서 핀과 카드 선택을 연결하고, 지도 미지원 시 기존 목록을 제공.
+- 출처 · [Vercel 시연판 8f1d7d7](https://github.com/jobless-fish/yoyo-night-econ-HT/tree/8f1d7d7), [D 하단 카드 기준](https://github.com/jobless-fish/yoyo-night-econ-HT/blob/0ad76f7/docs/ux/map-bottom-card.md). 음식 아이콘은 [Microsoft Fluent Emoji의 Cooked Rice 3D](https://github.com/microsoft/fluentui-emoji/tree/main/assets/Cooked%20rice/3D) 동일 원본이며, `apps/web/src/assets/fluent-emoji-LICENSE.txt`를 포함. 이미지는 Vite 인라인 자산으로 서빙.
+- 검증 · `npm run typecheck` 통과. 카카오맵 SDK 스텁과 Chromium에서 기존 Playwright 9개 통과. 추가 브라우저 검증에서 가로 카드 2개, 핀↔카드 상태, 목록·인원 필터, 화면 가로 넘침 없음 확인.
+- 계약 · API·WS 변경 없음. 분류·도보 시간·잔여 좌석 수가 스냅샷에 없어 공용 음식 아이콘과 현재 계약 필드 사용.
+- 남은 일 · A·D 화면 검토, 심사용 주소에서 실제 카카오맵·두 기기 검증. GitHub 게시 전 PM 및 역할 브랜치 규칙 확인.
