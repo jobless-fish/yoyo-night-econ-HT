@@ -1,9 +1,12 @@
 # push마다 Claude Managed Agent가 WBS 기준으로 다음 작업 · 프롬프트를 골라 디스코드로 보냅니다.
 # 병합 심사 봇이 main에 병합한 뒤에도 workflow_dispatch로 한 번 깨웁니다. 설정: docs/team-bot-setup.md
-# 세션마다 비용이 들어서, push로는 끄고 병합 뒤에만 돌리려면 Variables에 NEXT_TASK_ON_PUSH=off
+# 토큰을 아끼려고 기본은 3시간마다 전체 요약 1번(최근 3시간 동안 모든 브랜치에 커밋이 있을 때만).
+# push마다 돌리려면 Variables에 NEXT_TASK_ON_PUSH=on
 name: next-task
 
 on:
+  schedule:
+    - cron: "17 */3 * * *"   # 3시간마다 (UTC 기준, 한국 시각 00:17 · 03:17 · … · 21:17)
   push:
     # 각자 역할 브랜치 + main. 특정 브랜치만 보려면 [main, a-frontend, b-backend, …]처럼 적으세요.
     branches: ["**"]
@@ -24,11 +27,11 @@ permissions:
 jobs:
   next-task:
     # 브랜치 삭제 push · 봇 자신의 커밋 · dependabot은 건너뜀(병합 심사 봇이 보낸 workflow_dispatch는 돎).
-    # NEXT_TASK_ON_PUSH=off면 수동 · 병합 뒤 실행만
+    # push로는 NEXT_TASK_ON_PUSH=on일 때만 돎. 기본은 3시간 정기 요약 + 수동 실행
     if: >-
       ${{ !github.event.deleted && !startsWith(github.ref_name, 'dependabot/')
       && (github.event_name == 'workflow_dispatch' || github.actor != 'github-actions[bot]')
-      && (github.event_name != 'push' || vars.NEXT_TASK_ON_PUSH != 'off') }}
+      && (github.event_name != 'push' || vars.NEXT_TASK_ON_PUSH == 'on') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -48,9 +51,21 @@ jobs:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/push-context.md"
+          if [ "$EVENT" = "schedule" ]; then
+            # 정기 요약: 최근 3시간 동안 모든 브랜치의 커밋. 없으면 에이전트를 부르지 않음
+            log="$(git log --remotes=origin --no-merges --since='3 hours ago' --format='%h [%D] %an: %s' -n 60 || true)"
+            if [ -z "$log" ]; then echo "최근 3시간 커밋 없음 — 건너뜁니다"; echo "SKIP_AGENT=1" >> "$GITHUB_ENV"; exit 0; fi
+            {
+              echo "# 정기 요약 — 최근 3시간, 모든 브랜치 (push 하나가 아니라 팀 전체 진행을 요약하고 다음 작업을 고르세요)"
+              echo "$log"
+            } > "$out"
+            echo "PUSH_CONTEXT_FILE=$out" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [ -z "${BEFORE:-}" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             # 새 브랜치이거나 수동 실행: 기본 브랜치에서 갈라진 지점부터
             BEFORE="$(git merge-base "origin/$DEFAULT_BRANCH" "$AFTER" 2>/dev/null || git rev-list --max-parents=0 "$AFTER" | tail -n1)"
@@ -67,10 +82,12 @@ jobs:
           echo "PUSH_CONTEXT_FILE=$out" >> "$GITHUB_ENV"
 
       - name: 의존성 설치
+        if: env.SKIP_AGENT != '1'
         working-directory: scripts/team-bot
         run: npm ci --no-audit --no-fund
 
       - name: 다음 작업 만들기 → 디스코드
+        if: env.SKIP_AGENT != '1'
         working-directory: scripts/team-bot
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
