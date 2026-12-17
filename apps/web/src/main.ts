@@ -6,6 +6,8 @@ import { formatTime, renderDashboard } from "../admin/matching-feed.ts";
 import { createSeongsuMap, type StoreMapEntry } from "./seongsu-map.ts";
 import { createServerStore, type ServerAction } from "./store/server-store.ts";
 import "../ui/tokens.css";
+import "./guest-offers.css";
+import foodIcon from "./assets/cooked-rice.png?inline";
 
 const app = document.querySelector<HTMLElement>("#app")!;
 const feedback = document.querySelector<HTMLElement>("#feedback")!;
@@ -62,11 +64,15 @@ function renderHome() {
 function addOffer(container: HTMLElement, offer: Offer, action: (control: HTMLButtonElement) => void) {
   const card = element("article", undefined, "offer card");
   const details = element("div", undefined, "offer-details");
-  const store = element("p", offer.store, "offer-store");
+  const thumbnail = element("img", undefined, "offer-thumbnail");
+  thumbnail.src = foodIcon;
+  thumbnail.alt = "";
+  const header = element("div", undefined, "offer-heading");
+  header.append(thumbnail, element("h3", offer.store, "offer-store"));
   details.append(
-    element("h3", `${offer.partySize}인 자리`, "offer-capacity data-value"),
-    element("p", `매칭요청 ${formatTime(offer.expiresAt)}까지 · ${offer.table}`, "offer-meta muted data-value"),
-    store,
+    header,
+    element("p", `${offer.partySize}인 자리 · ${offer.table}`, "offer-capacity data-value"),
+    element("p", `매칭요청 ${formatTime(offer.expiresAt)}까지`, "offer-meta muted data-value"),
     element("strong", `${offer.benefit.label} · ${money.format(offer.benefit.amountWon)}원`, "bd-gift benefit"),
   );
   const choose = button("이 혜택 고르기", "accept-request");
@@ -271,6 +277,13 @@ async function run(role: Role) {
     const toggle = button("목록 보기", undefined, true);
     toggle.setAttribute("aria-controls", "guest-offer-cards");
     controls.append(sizeField, toggle);
+    const previous = button("이전", undefined, true);
+    const next = button("다음", undefined, true);
+    const navigation = element("div", undefined, "offer-rail-nav");
+    previous.setAttribute("aria-label", "이전 매칭요청");
+    next.setAttribute("aria-label", "다음 매칭요청");
+    navigation.append(previous, next);
+    controls.append(navigation);
     const empty = element("p", "지금 받은 매칭요청이 없어요.", "muted");
     const cards = element("div", undefined, "offer-grid");
     cards.id = "guest-offer-cards";
@@ -280,31 +293,68 @@ async function run(role: Role) {
         acceptKeys.set(offer.id, key);
         void act({ type: "accept", id: offer.id, key }, control);
       });
-      return { offer, store: offer.store, element: card, badge: `${offer.partySize}인`, onSelect: () => {
-        selectedOfferId = offer.id;
-        redrawGuestControls();
-      } };
+      return {
+        offer, store: offer.store, element: card, icon: foodIcon,
+        onSelect: () => selectOffer(offer.id, true),
+      };
     });
 
     function filtered() {
       return entries.filter(entry => !partyFilter || String(entry.offer.partySize) === partyFilter);
     }
 
+    function selectOffer(id: string, reveal: boolean) {
+      const options = filtered();
+      const index = options.findIndex(entry => entry.offer.id === id);
+      const selected = options[index];
+      if (!selected) return;
+      selectedOfferId = id;
+      for (const entry of entries) entry.element.classList.toggle("offer-selected", entry === selected);
+      map?.highlight(selected.store);
+      previous.disabled = index === 0;
+      next.disabled = index === options.length - 1;
+      if (reveal && cards.classList.contains("offer-rail")) {
+        cards.scrollLeft = selected.element.offsetLeft - options[0].element.offsetLeft;
+      }
+    }
+
+    function chooseAdjacent(direction: -1 | 1) {
+      const options = filtered();
+      const index = options.findIndex(entry => entry.offer.id === selectedOfferId);
+      const target = options[index + direction];
+      if (target) selectOffer(target.offer.id, true);
+    }
+
+    previous.addEventListener("click", () => chooseAdjacent(-1));
+    next.addEventListener("click", () => chooseAdjacent(1));
+    cards.addEventListener("scroll", () => {
+      if (!cards.classList.contains("offer-rail")) return;
+      const options = filtered();
+      const origin = options[0]?.element.offsetLeft ?? 0;
+      const closest = options.reduce<typeof options[number] | undefined>((best, entry) => {
+        const distance = Math.abs(entry.element.offsetLeft - origin - cards.scrollLeft);
+        return !best || distance < Math.abs(best.element.offsetLeft - origin - cards.scrollLeft) ? entry : best;
+      }, undefined);
+      if (closest) selectOffer(closest.offer.id, false);
+    });
+
     redrawGuestControls = () => {
       const options = filtered();
       const selected = options.find(entry => entry.offer.id === selectedOfferId) ?? options[0];
       selectedOfferId = selected?.offer.id;
-      const expanded = !usableMap || showList;
-      cards.classList.toggle("featured-offer", !expanded);
+      const rail = usableMap && !showList && options.length > 1;
+      cards.classList.toggle("offer-rail", rail);
+      navigation.hidden = !rail;
       toggle.hidden = !usableMap || options.length < 2;
-      toggle.textContent = showList ? "선택한 자리 보기" : "목록 보기";
-      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.textContent = showList ? "가로 카드 보기" : "목록 보기";
+      toggle.setAttribute("aria-pressed", String(showList));
       empty.hidden = options.length > 0;
       empty.textContent = partyFilter ? "선택한 인원에 맞는 자리가 없어요." : "지금 받은 매칭요청이 없어요.";
       for (const entry of entries) {
-        const inFilter = !partyFilter || String(entry.offer.partySize) === partyFilter;
-        entry.element.hidden = !inFilter || (!expanded && entry !== selected);
+        entry.element.hidden = Boolean(partyFilter && String(entry.offer.partySize) !== partyFilter);
+        entry.element.classList.remove("offer-selected");
       }
+      if (selected) selectOffer(selected.offer.id, true);
     };
 
     size.addEventListener("change", () => {
