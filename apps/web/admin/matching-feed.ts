@@ -1,5 +1,6 @@
 import type { StoreMapEntry } from "../src/seongsu-map.ts";
 import { stateLabels, type Match } from "../../../packages/contracts/index.ts";
+import { recentDummyFeed } from "../../../tools/dummy/generator.ts";
 import "./dashboard.css";
 
 /** 더미 생성기(W2-5)가 만든 피드 한 줄. 실제 매칭과 섞지 않고 항상 '더미'로 표시한다. */
@@ -50,7 +51,7 @@ function eventTime(match: Match) {
   return match.seatedAt ?? match.holdUntil;
 }
 
-export function renderDashboard(container: HTMLElement, matches: Match[], dummy: readonly DummyFeedEvent[] = []): StoreMapEntry[] {
+export function renderDashboard(container: HTMLElement, matches: Match[], dummy: readonly DummyFeedEvent[] = recentDummyFeed(new Date())): StoreMapEntry[] {
   const now = Date.now();
   const m = realMetrics(matches);
 

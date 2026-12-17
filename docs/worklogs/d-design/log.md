@@ -33,3 +33,10 @@
 - 테스트 · `npx tsc --noEmit` 통과, `npx playwright test` 9/9 통과(로컬 Chromium). 1920×1080 · 1366×768 · 412×915에서 실제 착석 1건 흐름 화면 캡처 확인.
 - 계약 · 변경 없음(`Match` · `stateLabels`만 읽음).
 - 남은 일 · C: 0건 접속 · 혼잡 알림 응답 집계(W2-7) 제공 시 연결. B: 시연 제어판(리셋 · 붐빔 · 15분 초과 · 5곳 매칭요청 · 더미 ×2 · 오프라인) API가 생기면 /admin에 버튼 연결. 카카오맵 키가 있는 배포에서 지도 높이 재확인.
+
+## 2026-12-17 10:00 KST · W2-5 · 더미 매장 · 트래픽 생성기 + 대시보드 한 화면 고정
+- 상태 · 구현 · 자동검증 완료 / 실기기 · 배포 확인 대기
+- 변경 · `tools/dummy/generator.ts` 신규 — '더미매장 01~24'(24곳), 서울 시각 17~19 · 21~24시 분 단위 트래픽(22시 이후 심야 평균 결제액), 혜택은 `benefitRange` 안 사이드메뉴 · 10% 금액할인만(주류 없음), 같은 시드 · 시각이면 같은 결과. 개방 시간 밖에는 가장 최근 개방 시간대 기록을 피드에 보여 줌(심사 시간대 대비). `tools/dummy/generator.test.ts` 신규. `apps/web/admin/matching-feed.ts` — 피드 기본값으로 더미 이벤트를 붙이고 항상 '더미'로 표시. `apps/web/admin/dashboard.css` — 1100px 이상 화면에서 /admin을 화면 높이에 고정하고 피드만 안에서 스크롤.
+- 테스트 · `node --experimental-strip-types --test tools/dummy/generator.test.ts` 5/5(이름 · 수, 개방 시간, 혜택 기준선 100%, 결정성, 시간 밖 피드). `npx tsc --noEmit` 통과. `npx playwright test` 9/9 통과. 1366×768 · 1920×1080에서 스크롤 높이 = 화면 높이 확인.
+- 계약 · 변경 없음(`benefitRange` · `amountInBenefitRange`만 사용).
+- 남은 일 · 요구사항은 서버 생성(SR-F-26)이라 B와 WS로 내보낼지 결정 필요 — 지금은 화면에서 같은 생성기를 돌림. E: 루트 `tsconfig.json` include와 `npm test`에 `tools/dummy` 테스트 추가 요청. 유입 연결선은 카카오맵 지도(A) 쪽 작업이라 A와 협의.
