@@ -40,3 +40,10 @@
 - 테스트 · `node --experimental-strip-types --test tools/dummy/generator.test.ts` 5/5(이름 · 수, 개방 시간, 혜택 기준선 100%, 결정성, 시간 밖 피드). `npx tsc --noEmit` 통과. `npx playwright test` 9/9 통과. 1366×768 · 1920×1080에서 스크롤 높이 = 화면 높이 확인.
 - 계약 · 변경 없음(`benefitRange` · `amountInBenefitRange`만 사용).
 - 남은 일 · 요구사항은 서버 생성(SR-F-26)이라 B와 WS로 내보낼지 결정 필요 — 지금은 화면에서 같은 생성기를 돌림. E: 루트 `tsconfig.json` include와 `npm test`에 `tools/dummy` 테스트 추가 요청. 유입 연결선은 카카오맵 지도(A) 쪽 작업이라 A와 협의.
+
+## 2026-12-17 10:15 KST · W0-8 · 공통 색 토큰과 하단 매칭 카드 기준
+- 상태 · 구현 · 자동검증 완료
+- 변경 · `apps/web/ui/tokens.css` — 코랄 · 목표 안/밖 · 실제/더미 바탕 · 그림자 토큰 추가(기존 토큰 값은 그대로). `apps/web/admin/dashboard.css` — 직접 쓴 색을 같은 값의 토큰으로 교체(화면 변화 없음). `docs/ux/map-bottom-card.md` 신규 — 지도 핀 → 하단 매칭 카드 흐름 · 구성 · 상태 문구 · 크기.
+- 테스트 · `npx tsc --noEmit` 통과, `npx playwright test` 9/9 통과.
+- 계약 · 변경 없음.
+- 남은 일 · A: G1–G3 하단 카드 반영. C: 도보 시간 · 사실 태그 값 제공 가능 여부(계약 변경이면 B 승인).
