@@ -1,9 +1,0 @@
-# 다음 작업 봇과 병합 심사 봇이 같이 쓰는 클라우드 샌드박스.
-# 저장소는 세션 리소스로 마운트되고(토큰은 Anthropic git 프록시가 넣음, 컨테이너 안에는 없음),
-# 에이전트는 읽기 · git fetch만 하므로 바깥 네트워크와 패키지 설치를 막습니다.
-name: yoyo-team-bot
-config:
-  type: cloud
-  networking:
-    type: limited
-    allow_package_managers: false
