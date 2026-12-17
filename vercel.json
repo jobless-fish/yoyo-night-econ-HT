@@ -1,0 +1,21 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/client",
+  "rewrites": [
+    {
+      "source": "/api/open/:path*",
+      "destination": "/api/open/:path*"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://52-78-230-143.sslip.io/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "regions": [
+    "icn1"
+  ]
+}

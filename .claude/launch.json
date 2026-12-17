@@ -1,0 +1,32 @@
+{
+ "version": "0.0.1",
+ "configurations": [
+  {
+   "name": "team-jaricall",
+   "runtimeExecutable": "npx",
+   "runtimeArgs": [
+    "vite",
+    "--port",
+    "5174",
+    "--strictPort"
+   ],
+   "port": 5174
+  },
+  {
+   "name": "built-app",
+   "runtimeExecutable": "npx",
+   "runtimeArgs": [
+    "vite",
+    "preview",
+    "--outDir",
+    "dist/client",
+    "--port",
+    "5181",
+    "--strictPort",
+    "--host",
+    "127.0.0.1"
+   ],
+   "port": 5181
+  }
+ ]
+}

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>요요 진행 현황 · 2026.12.16</title>
+<style>
+@page{size:A4;margin:16mm 15mm}
+*{box-sizing:border-box}
+body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#1c1c1e;font-size:10.5pt;line-height:1.55;margin:0}
+h1{font-size:18pt;margin:0 0 2px}
+.sub{color:#555;font-size:9.5pt;margin:0 0 14px}
+h2{font-size:13pt;margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid #1c1c1e}
+h3{font-size:11pt;margin:12px 0 4px}
+table{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:9.5pt}
+th,td{border:1px solid #d4d4d8;padding:5px 7px;vertical-align:top;text-align:left}
+th{background:#f4f4f5;font-weight:700}
+.tag{display:inline-block;font-size:8.5pt;font-weight:700;padding:1px 6px;border-radius:3px;border:1px solid #1c1c1e;white-space:nowrap}
+.p0{background:#1c1c1e;color:#fff}
+.box{border:1px solid #d4d4d8;background:#fafafa;padding:8px 10px;margin:6px 0}
+ul{margin:3px 0 6px;padding-left:18px} li{margin:1px 0}
+.kpi{display:flex;gap:8px;margin:8px 0 4px}
+.kpi div{flex:1;border:1px solid #d4d4d8;padding:7px 9px}
+.kpi b{display:block;font-size:14pt}
+.kpi span{font-size:8.5pt;color:#555}
+.small{font-size:8.5pt;color:#555}
+.pb{page-break-before:always}
+</style></head><body>
+
+<h1>요요 진행 현황 · 남은 일</h1>
+<p class="sub">팀 서정적길 · 2026.12.16(수) 기준 · 본선 12.18(금) 15:00 ~ 12.19(토) 13:00 · <b>최종 제출 12.19(토) 07:00</b> (이후 수정 시 실격)</p>
+
+<div class="kpi">
+ <div><b>배포 중</b><span>yoyo-golmok.vercel.app</span></div>
+ <div><b>v3 흐름</b><span>사장님 매칭요청 → 손님이 가입 없이 고름</span></div>
+ <div><b>0원</b><span>모든 외부 서비스 무료 등급</span></div>
+ <div><b>2일</b><span>본선까지 남은 시간</span></div>
+</div>
+
+<h2>1. 한 줄 요약</h2>
+<div class="box">
+손님 · 사장님 앱은 v3 흐름으로 <b>대부분 동작</b>해요. 콜 흐름은 형준 님 서버로 <b>폰 2대 사이에서 실제로 주고받는 것까지 확인</b>했어요. 남은 핵심은 셋이에요.
+<ul>
+ <li><b>새 주 흐름(매칭요청)</b>: 서버 API가 아직 없어서 폰 한 대 안에서만 돌아요.</li>
+ <li><b>제출 조건</b>: 사장님 화면을 로그인 없이 체험할 수 있어야 하고, 깃허브 저장소가 있어야 해요.</li>
+ <li><b>발표 준비물</b>: 발표자료 PDF와 데모 영상이에요.</li>
+</ul>
+</div>
+
+<h2>2. 완성한 것</h2>
+<h3>손님 앱 (가입 없이)</h3>
+<table>
+<tr><th style="width:26%">기능</th><th>내용</th><th style="width:16%">상태</th></tr>
+<tr><td>매칭요청 목록</td><td>"사장님들의 매칭요청 · 추천순"이에요. 한마디, 혜택, 남은 시간, "4인 테이블 딱 맞음" 같은 사실 태그를 보여 줘요. 추천 점수 100점과 공정 노출(5점 이내는 한 묶음으로 섞음)을 적용했어요.</td><td>완료 (폰 안)</td></tr>
+<tr><td>혜택 골라 수락</td><td>혜택 하나를 고르면 바로 좌석 홀드가 걸려요. 주류 혜택은 성인 인증 뒤에만 고를 수 있어요.</td><td>완료 (폰 안)</td></tr>
+<tr><td>이동 · 타이머</td><td>도보 시간 + 여유 5분(최대 15분)이에요. 카카오맵·네이버지도 길찾기, 1분 안 무료 취소, 시간 초과 시 30분 제한이 있어요.</td><td>완료</td></tr>
+<tr><td>도착 인증 3중</td><td>일회용 토큰, 매장 반경 50m, 가게 QR 일치를 확인해요. 실패하면 4자리 코드로 대신해요.</td><td>완료</td></tr>
+<tr><td>완료 화면</td><td>혜택 확정, 단골 스탬프, "받았어요 / 아직이에요", 가입하면 스탬프 저장 안내가 있어요.</td><td>완료</td></tr>
+<tr><td>콜 (보조 흐름)</td><td>원하는 곳이 없을 때 써요. 90초 역제안, 0건이면 15분으로 확대, 그래도 없으면 대체 목록(좌석 미보장)을 보여 줘요.</td><td>완료 · <b>서버 연결</b></td></tr>
+<tr><td>골목 소식 · 문화행사</td><td>실시간 혼잡도 배너("○○는 붐비고, 옆 골목은 한산해요", "○시쯤 붐빌 것 같아요")와 근처 문화행사를 보여 줘요.</td><td>완료 · 실데이터</td></tr>
+</table>
+
+<h3>사장님 앱</h3>
+<table>
+<tr><th style="width:26%">기능</th><th>내용</th><th style="width:16%">상태</th></tr>
+<tr><td>가입 인증</td><td>사업자등록증 사진 읽기(Gemini 무료 등급, 안 되면 폰 안 tesseract) → 국세청 진위확인 → 서울시 인허가 '영업 중' 대조 순서예요. "시연용으로 계속"으로 건너뛸 수 있어요.</td><td>완료 · 실API</td></tr>
+<tr><td>매장 설정 · 기준 혜택</td><td>1인 평균 결제액, 22시 이후 값, 계산기("4명일 때 8,000~16,000원")가 있어요. 기준선 밖 혜택은 저장이 막혀요: 무제한, N잔 무료, 15% 할인, 상한 초과.</td><td>완료</td></tr>
+<tr><td>매칭요청 보내기</td><td>테이블, 한마디, 15분 유효, 회수가 있어요. 시연용 "가상 매장 5곳 한 번에 보내기"도 있어요.</td><td>완료 (폰 안)</td></tr>
+<tr><td>홀드 · 도착 · 착석</td><td>손님이 고르면 소리와 함께 홀드 카드와 확인 코드가 떠요. "자리가 찼어요"로 패널티 없이 취소할 수 있어요. 버튼 하나 <b>착석 확인 · 혜택 드림</b>으로 끝나요.</td><td>완료 · 콜은 서버</td></tr>
+<tr><td>콜 응답 · 혜택 맞춤</td><td>자동 제안을 켤 수 있어요. 혜택 얹기는 없앴고, 같은 기준 안에서 종류만 바꿔 다시 보낼 수 있어요.</td><td>완료 · 서버</td></tr>
+<tr><td>받을 수 있음 · 혼잡 알림</td><td>버튼 하나로 켜고 꺼요. 30분 동안 응답이 없으면 자동으로 꺼져요. 명소가 붐비면 알림이 오고, 등록하면 30분 우선 노출돼요.</td><td>완료</td></tr>
+<tr><td>상권 리포트</td><td>지금 우리 동네 상권(실시간), 사람이 많은 시간(생활인구), 업종별 저녁·밤 매출 비중(추정매출)을 보여 줘요.</td><td>완료 · 실데이터</td></tr>
+</table>
+
+<h3>서버 · 데이터 · 배포</h3>
+<ul>
+ <li><b>형준 님 서버 연결</b>: 로그인·가입, 콜, 제안, 수락, 도착 코드, 착석, 만석 취소, 사장님 요청함. 테스트 계정 2개로 양쪽 끝까지 통과했어요. 서버가 죽으면 자동으로 시연 모드로 넘어가요.</li>
+ <li><b>서울 열린데이터</b> (규칙: 1종 이상 필수, 2종 이상 권장)
+  <ul>
+   <li>실시간 도시데이터(OA-21285): 혼잡도, 예측, 상권, 문화행사</li>
+   <li>일반음식점 인허가(OA-23056)</li>
+   <li>행정동 생활인구(OA-14991)</li>
+   <li>상권분석 추정매출(OA-22175)</li>
+  </ul>
+ </li>
+ <li><b>공공데이터포털</b>: 국세청 사업자등록 진위확인(15081808)</li>
+ <li><b>배포</b>: Vercel. 키는 버셀 환경변수에만 있어요. 전부 무료 등급이에요.</li>
+ <li><b>문서</b>
+  <ul>
+   <li>형준 님 API 요청서 <code>docs/서버-매칭요청-API.md</code></li>
+   <li>팀원 전달 zip <code>요요-팀원전달용-1216.zip</code></li>
+   <li>README, CLAUDE.md(v3 규칙)</li>
+  </ul>
+ </li>
+</ul>
+
+<h2 class="pb">3. 더 해야 하는 것</h2>
+<p class="small"><span class="tag p0">P0</span> 제출 · 시연에 꼭 필요 &nbsp; <span class="tag">P1</span> 있으면 점수에 도움 &nbsp; <span class="tag">P2</span> 시간 남으면</p>
+<table>
+<tr><th style="width:7%">급</th><th style="width:27%">할 일</th><th>왜 · 무엇을</th><th style="width:12%">누가</th></tr>
+<tr><td><span class="tag p0">P0</span></td><td>매칭요청 서버 API</td><td>새 주 흐름을 폰 여러 대가 주고받으려면 꼭 필요해요. 기기 토큰, 매칭요청 보내기·회수·목록·수락이 들어가요. 명세는 <code>docs/서버-매칭요청-API.md</code>에 있어요. API가 생기면 앱을 연결해요.</td><td>형준 → 앱 연결</td></tr>
+<tr><td><span class="tag p0">P0</span></td><td>로그인 없이 사장님 화면 체험</td><td>제출 규칙이 "심사위원·참가자가 로그인 없이 바로 사용"이에요. 첫 화면에 "사장님 화면 체험(시연)" 입구를 만들어야 해요.</td><td>앱</td></tr>
+<tr><td><span class="tag p0">P0</span></td><td>깃허브 저장소</td><td>제출물 ④ 코드 저장소예요. 테스트 계정이나 키 파일은 빼고 올려야 해요.</td><td>앱</td></tr>
+<tr><td><span class="tag p0">P0</span></td><td>발표자료 PDF</td><td>7분(시연 포함) + Q&amp;A 5분이에요. 배점은 사업성 30, 창의성 25, 완성도 25, 타당성 20이에요. 정책 연계(24시간 활력경제도시, 달빛야장 등), 수익 모델, PoC 상대를 넣어야 해요.</td><td>팀</td></tr>
+<tr><td><span class="tag p0">P0</span></td><td>데모 영상</td><td>1차 투표 대상이고, 시연 URL이 안 될 때 대비용이에요. 손님 흐름과 사장님 흐름을 폰 2대로 찍어요.</td><td>팀</td></tr>
+<tr><td><span class="tag p0">P0</span></td><td>데이터 출처 · 수집 기간 표기</td><td>규칙이에요. 생활인구 2026.7.25~7.31, 추정매출 2026년 2분기, 실시간 도시데이터 관측 시각을 앱과 발표에 밝혀야 해요.</td><td>앱 · 팀</td></tr>
+<tr><td><span class="tag p0">P0</span></td><td>시연 리허설</td><td>폰 2대로 매칭요청 → 수락 → QR → 착석까지 해 봐요. 가게 QR 스티커를 인쇄하고, 서버 장애 시 시연 모드로 넘어가는지도 확인해요.</td><td>팀</td></tr>
+<tr><td><span class="tag">P1</span></td><td>손님 "받고 싶은 혜택" 거르기</td><td>v3 흐름에는 인원과 함께 혜택 종류(안주·주류·할인·상관없음)로 거르는 단계가 있어요. 지금은 인원만 있어요.</td><td>앱</td></tr>
+<tr><td><span class="tag">P1</span></td><td>손님 혼잡 지도</td><td>v3에서 도시데이터의 첫 용도예요. 지금은 배너 글만 있고, 지도에 붐빔과 한산한 골목을 표시하는 건 없어요.</td><td>앱</td></tr>
+<tr><td><span class="tag">P1</span></td><td>예선 대비 흐름 변경 확인</td><td>규칙에 "예선 기획안대로, 주제·아이디어 변경 불가"가 있어요. 첫날 운영데스크에 흐름을 다듬는 건 괜찮은지 물어보고, 발표에서는 예선 장면(콜, 역제안, 혼잡 알림, QR)이 살아 있다는 걸 보여 줘요.</td><td>팀장</td></tr>
+<tr><td><span class="tag">P1</span></td><td>운영 대시보드 연동</td><td>다른 팀원 담당이에요. 실제 매칭 1건이 대시보드에 쌓이려면 서버 이벤트(수락·도착·착석)를 넘겨줄 방법을 맞춰야 해요.</td><td>대시보드 · 형준</td></tr>
+<tr><td><span class="tag">P2</span></td><td>약속 이행률 실데이터</td><td>추천 점수 15점 항목이에요. 지금은 기본 중간값을 써요. 서버에 홀드 이행과 "받았어요" 기록이 쌓이면 연결해요.</td><td>형준 → 앱</td></tr>
+<tr><td><span class="tag">P2</span></td><td>앱 아이콘 · 스플래시</td><td>홈 화면에 추가했을 때 보이는 모양이에요.</td><td>앱</td></tr>
+</table>
+
+<h2 class="pb">4. 일정 제안</h2>
+<table>
+<tr><th style="width:22%">언제</th><th>할 일</th></tr>
+<tr><td>12.16(수) ~ 17(목)</td><td>사장님 체험 입구, 깃허브 저장소, 데이터 출처 표기, 혜택 거르기를 끝내요. 형준 님 API가 나오는 대로 연결해요. 발표자료 초안도 써요.</td></tr>
+<tr><td>12.18(금) 15:00 ~ 19:30</td><td>현장 와이파이에서 폰 2대 리허설을 하고, 운영데스크에 흐름 변경을 확인해요.</td></tr>
+<tr><td>19:30 ~ 22:30 오픈 멘토링</td><td>오픈이노베이션 멘토에게 PoC 상대, 수익 모델, 주류 혜택 규정을 물어봐요. 답을 발표 사업성 파트에 반영해요.</td></tr>
+<tr><td>22:30 ~ 23:50 야식</td><td>모의화폐로 근처 참여 점포를 이용하면서 현장 사례를 얻어요. 가능하면 실제 가게 한 곳과 시연해 봐요.</td></tr>
+<tr><td>~ 12.19(토) 05:00</td><td>데모 영상, 발표자료 PDF를 마무리하고 최종 배포해요.</td></tr>
+<tr><td><b>07:00 전</b></td><td>시연 URL, 발표자료, 데모 영상, 저장소를 제출해요. 이후에는 배포본을 건드리지 않아요. 발표 순서는 늦게 제출한 팀부터예요.</td></tr>
+</table>
+
+<h2>5. 주의할 점</h2>
+<ul>
+ <li>07:00 이후 코드나 배포본을 수정하면 실격이에요. 그 시간 이후에는 vercel 배포를 하지 않아요.</li>
+ <li>현장은 클라우드·API 크레딧을 주지 않아요. 지금처럼 무료 등급을 유지해요.</li>
+ <li>Gemini 무료 등급은 입력이 구글 서비스 개선에 쓰일 수 있어요. 시연용 사업자등록증 사진만 써요.</li>
+ <li>시연 기기 충전기와 어댑터를 챙기고, 팀당 멀티탭은 1개만 나와요.</li>
+ <li>테스트 계정 파일과 키는 저장소, zip, 발표자료에 넣지 않아요.</li>
+</ul>
+</body></html>
