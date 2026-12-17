@@ -1290,18 +1290,21 @@ export default function Prototype(){
  const spotRank=SPOTS.map((sp,i)=>{const lv=i===0?(congestionFresh?hotspotLevel:-1):sp.level;const n=homePosts.filter(p=>distanceM(byId(p.storeId),sp)<=sp.r).length;return {sp,i,lv,n,d:distanceM(area,sp)}}).slice(0,10);
  const [slideI,setSlideI]=useState(0),[slideJump,setSlideJump]=useState(false),slidePause=useRef(0);
  useEffect(()=>{ if(page!=='home'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const t=window.setInterval(()=>{ if(Date.now()<slidePause.current||document.hidden)return; setSlideJump(false);setSlideI(i=>i+1) },2800);
+  const t=window.setInterval(()=>{ if(Date.now()<slidePause.current||document.hidden)return; setSlideJump(false);setSlideI(i=>i+1) },3500);
   return ()=>window.clearInterval(t) },[page]);
- const spotSlider=<div className="ld-slide" aria-label="주변 많이 찾는 명소 1위부터 10위" onPointerDown={()=>{slidePause.current=Date.now()+6000}}>
-  <ol className={'ld-strack'+(slideJump?' jump':'')} style={{'--i':slideI} as React.CSSProperties} onTransitionEnd={()=>{if(slideI>=spotRank.length){setSlideJump(true);setSlideI(0)}}}>
-   {[...spotRank,...spotRank.slice(0,2)].map(({sp,i,lv,n,d},k)=>{const saved=spotSaves.includes(sp.name);const dup=k>=spotRank.length;return <li key={k} className="sl-card" aria-hidden={dup||undefined}>
+ const spotPages=Array.from({length:Math.ceil(spotRank.length/2)},(_,k)=>spotRank.slice(k*2,k*2+2));
+ const spotCard=({sp,i,lv,n,d}:typeof spotRank[number],dup:boolean)=>{const saved=spotSaves.includes(sp.name);return <li key={sp.name} className="sl-card" aria-hidden={dup||undefined}>
     <button className="sl-main" tabIndex={dup?-1:0} onClick={()=>{setMain('식당 · 카페');setSubs([]);setPage('near')}} aria-label={`${i+1}위 ${sp.name}, 근처 빈자리 ${n}곳 보기`}>
      <span className="ld-ph3" aria-hidden="true"/>
      <span className="sl-t"><span className="ld-h3n"><i>{i+1}</i><strong>{sp.name}</strong></span>
       <small>{sp.kind} · {d<1000?`${Math.round(d/10)*10}m`:`${(d/1000).toFixed(1)}km`}{lv>=0?` · ${['여유','보통','약간 붐빔','붐빔'][lv]}`:''}{i>0||!useLive?' · 예시':''}</small></span>
     </button>
-    <button className={'ld-star'+(saved?' on':'')} tabIndex={dup?-1:0} aria-pressed={saved} aria-label={`${sp.name} 저장`} onClick={()=>toggleSpot(sp.name)}>{saved?<StarFilledIcon width={20} height={20}/>:<StarIcon width={20} height={20}/>}</button></li>})}
-  </ol></div>;
+    <button className={'ld-star'+(saved?' on':'')} tabIndex={dup?-1:0} aria-pressed={saved} aria-label={`${sp.name} 저장`} onClick={()=>toggleSpot(sp.name)}>{saved?<StarFilledIcon width={20} height={20}/>:<StarIcon width={20} height={20}/>}</button></li>};
+ // 두 줄(2곳)씩 한 장. 한 장씩 왼쪽으로 넘어가고 마지막 장 다음엔 첫 장이 이어서 온다
+ const spotSlider=<div className="ld-slide" aria-label="주변 많이 찾는 명소 1위부터 10위" onPointerDown={()=>{slidePause.current=Date.now()+6000}}>
+  <div className={'ld-strack'+(slideJump?' jump':'')} style={{'--i':slideI} as React.CSSProperties} onTransitionEnd={()=>{if(slideI>=spotPages.length){setSlideJump(true);setSlideI(0)}}}>
+   {[...spotPages,spotPages[0]].map((pg,k)=><ol key={k} className="sl-page">{pg.map(x=>spotCard(x,k>=spotPages.length))}</ol>)}
+  </div></div>;
  const spotList=(limit:number)=><ol className="ld-hot3">{SPOTS.map((sp,i)=>{const lv=i===0?(congestionFresh?hotspotLevel:-1):sp.level;const n=homePosts.filter(p=>distanceM(byId(p.storeId),sp)<=sp.r).length;return {sp,i,lv,n,d:distanceM(area,sp)}}).sort((a,b)=>spotSort==='빈자리 많은'?b.n-a.n:spotSort==='가까운'?a.d-b.d:a.i-b.i).slice(0,limit).map(({sp,i,lv,n,d},r)=>{const saved=spotSaves.includes(sp.name);return <li key={sp.name}>
    <button className="ld-h3main" onClick={()=>{setMain('식당 · 카페');setSubs([]);setPage('near')}} aria-label={`${sp.name} 근처 빈자리 ${n}곳 보기`}>
     <span className="ld-ph3" aria-hidden="true"/>
@@ -1466,8 +1469,8 @@ export default function Prototype(){
   <button className="ld-area" onClick={()=>setModal('location')} aria-label={`지역 ${area.name}, 바꾸기`}><SewingPinIcon width={20} height={20}/>{area.name===ORIGIN.name?'성수동 전체':area.name}<ChevronDownIcon/></button>
   <div className="ld-banners" ref={bannerRef} onPointerDown={()=>{bannerPause.current=Date.now()+8000}} aria-label="서울 밤 행사 안내">{[0,1,2].flatMap(k=>BANNERS.map((b,i)=><a key={k+b.src} className="ld-banner" href={b.href} target="_blank" rel="noopener noreferrer" aria-hidden={k!==1||undefined} tabIndex={k!==1?-1:undefined}><img src={b.src} alt={k===1?b.alt:''}/><span>{i+1} / {BANNERS.length}</span><small className="ld-bsrc">이미지 출처: 서울특별시</small></a>))}</div>
   <nav className="ld-quick" aria-label="주요 메뉴">
-   <button onClick={()=>{setMain('식당 · 카페');setSubs([]);setPage('near')}} aria-label={`빈자리찾기, 자리 있는 가게 ${homePosts.length}곳`}><img src="/home/find-seat.webp" alt="" width={256} height={256}/><strong>빈자리찾기</strong><ChevronRightIcon className="ld-qchev" width={18} height={18} aria-hidden="true"/></button>
-   <button onClick={()=>setPage('spots')} aria-label="명소 찾기, 붐빔 정도와 주변 혜택"><img src="/home/find-spot.webp" alt="" width={256} height={256}/><strong>명소 찾기</strong><ChevronRightIcon className="ld-qchev" width={18} height={18} aria-hidden="true"/></button>
+   <button onClick={()=>{setMain('식당 · 카페');setSubs([]);setPage('near')}} aria-label={`빈자리찾기, 자리 있는 가게 ${homePosts.length}곳`}><img src="/home/find-seat.webp" alt="" width={256} height={256}/><strong>빈자리찾기</strong></button>
+   <button onClick={()=>setPage('spots')} aria-label="명소 찾기, 붐빔 정도와 주변 혜택"><img src="/home/find-spot.webp" alt="" width={256} height={256}/><strong>명소 찾기</strong></button>
   </nav>
   <div className="ld-sec ld-sec-s"><h2>주변 많이 찾는 명소<button className="ld-info" onClick={()=>setModal('crowd')} aria-label="붐빔 정도 안내"><InfoCircledIcon/></button></h2><span className="ld-upd"><i aria-hidden="true"/>{congestionFresh?`${Math.max(0,Math.round((now-congestionTime)/60000))}분 전 업데이트`:'예시'}</span></div>
   {spotSlider}
