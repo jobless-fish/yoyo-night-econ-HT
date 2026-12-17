@@ -486,53 +486,54 @@ body,.app button,.app input,.app textarea,.app select{font-family:'Pretendard Va
 .ld-sort+.ld-hot3{margin-top:12px}
 .ld-hot3 li+li{margin-top:12px}
 
-/* ── 홈 한 화면 배치 (팀 시안 yoyo-home___ 위치 반영): 스크롤 없이 위→아래로 채운다 ── */
+/* ── 홈: PM 명세(yoyo-home-spec.md) 값 그대로. 첫 화면은 스크롤 없이 한 화면 ── */
 .landing{display:flex;flex-direction:column}
 .landing>*{flex:none}
-/* 큰 버튼 2개: 3D 아이콘 + 이름 + 꺾쇠. 남는 높이를 이 버튼이 나눠 가진다 */
-.ld-quick{flex:0 0 auto;height:116px;min-height:0;max-height:none;margin:14px 16px 0;gap:10px}
-.ld-quick button,.ld-quick button.on{position:relative;align-items:center;justify-content:flex-end;gap:4px;min-height:0;height:100%;padding:10px 10px 14px;border:1px solid #e6e6e3;border-radius:22px;background:#fff;color:#111111;box-shadow:0 2px 10px rgba(17,17,17,.05)}
-.ld-quick img{flex:1 1 auto;min-height:0;width:auto;max-width:100%;max-height:64px;object-fit:contain}
-.ld-quick strong{font-size:18px;font-weight:800;letter-spacing:-.02em}
-.ld-qchev{position:absolute;right:12px;bottom:14px;color:#8a8f96}
-/* 명소 1~10위 자동 슬라이드 */
-.landing .ld-sec-s{margin-top:18px}
-.ld-slide{overflow:hidden;padding:8px 16px 2px}
-.ld-strack{display:flex;gap:10px;margin:0;padding:0;list-style:none;transform:translateX(calc(var(--i,0) * (-80% - 10px)));transition:transform .55s cubic-bezier(.2,.7,.2,1)}
-.ld-strack.jump{transition:none}
-.sl-card{position:relative;flex:0 0 80%;display:flex;align-items:center;min-height:72px;border:1px solid #e6e6e3;border-radius:14px;background:#fff}
-.sl-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:72px;padding:6px 44px 6px 6px;background:none;border:0;text-align:left;color:#111111}
-.sl-main .ld-ph3{width:58px;height:58px}
-.sl-t{display:flex;flex-direction:column;gap:2px;min-width:0}
-.sl-t .ld-h3n strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ① 현재 위치 */
+.ld-area{position:static;width:auto;min-height:44px;height:44px;margin:4px 16px 0;padding:0;background:none;font-size:19px;font-weight:800}
+/* ② 배너 2:1, 폭 = 화면-32, 왼쪽 맞춤 */
+.ld-banners{padding:0 16px;scroll-padding:0 16px;gap:10px}
+.ld-banner{width:100%;aspect-ratio:2/1;border-radius:18px;scroll-snap-align:start}
+.ld-banner img{object-fit:cover}
+/* ③ 큰 버튼 2개: 각 (폭-42)/2 × 144 */
+.ld-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 16px 0;height:auto}
+.ld-quick button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:144px;min-height:0;padding:10px 12px 16px;border:1px solid #e6e6e3;border-radius:22px;background:#fff;color:#111111;box-shadow:none}
+.ld-quick img{flex:none;width:80px;height:80px;object-fit:contain}
+.ld-quick strong{display:block;font-size:20px;font-weight:800;letter-spacing:-.04em}
+.ld-qchev{position:absolute;right:12px;bottom:12px;color:#a3a8b2}
+/* ④ 섹션 제목 */
+.landing .ld-sec-s{display:flex;justify-content:space-between;align-items:baseline;margin:0;padding:14px 20px 6px}
+.landing .ld-sec-s h2{font-size:18px;font-weight:800}
+.landing .ld-info svg{width:18px;height:18px}
+/* ⑤ 명소 1위 · 2위 (위아래 두 줄, 고정) */
+.sl-list{display:flex;flex-direction:column;gap:8px;margin:0 16px;padding:0;list-style:none}
+.sl-card{position:relative;display:flex;align-items:center;min-height:72px;border:1px solid #e6e6e3;border-radius:14px;background:#fff}
+.sl-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:70px;padding:4px 48px 4px 4px;background:none;border:0;text-align:left;color:#111111}
+.sl-main .ld-ph3{flex:none;width:62px;height:62px;border-radius:12px;background:#f1f1ef}
+.sl-t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.sl-t .ld-h3n i{font-size:16px;font-weight:800;font-style:italic}
+.sl-t .ld-h3n strong{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sl-t small{font-size:12px;color:#5f5f5f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sl-card .ld-star{position:absolute;right:0;top:50%;transform:translateY(-50%)}
-@media (prefers-reduced-motion: reduce){.ld-slide{overflow-x:auto;scrollbar-width:none}.ld-strack{transform:none}}
-.landing .ld-chat{margin-top:18px}
-.landing .ld-pay{margin-top:12px}
-.landing .ld-src{margin-top:8px}
-/* 화면이 낮으면 달빛상품권 줄은 뺀다 (스크롤 안 생기게) */
-@media (max-height:780px){.landing .ld-pay{display:none}.ld-quick{min-height:104px}.landing .ld-sec-s{margin-top:12px}.landing .ld-chat{margin-top:12px}}
-@media (max-height:660px){.ld-banner{aspect-ratio:2.4/1}.ld-quick img{max-height:72px}}
-@media (max-height:620px){.ld-quick{height:96px;margin-top:10px}.ld-quick img{max-height:52px}.landing .ld-sec-s{margin-top:8px}.landing .ld-chat{margin-top:8px}.ld-banner{aspect-ratio:2.4/1}}
-/* 배너: 왜곡 없이 옆으로만. 가운데가 아닌 배너는 아주 살짝 흐리게 */
-.ld-banner{transition:filter .3s ease}
-.ld-banner.side{filter:blur(1.2px)}
-/* 명소: 두 줄씩 한 장, 한 장씩 왼쪽으로 */
-.ld-strack{transform:translateX(calc(var(--i,0) * (-100% - 12px)));gap:12px}
-.sl-page{flex:0 0 100%;display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none;min-width:0}
-.sl-page .sl-card{flex:none;width:100%;min-height:64px}
-.sl-page .sl-main{min-height:64px;padding-block:4px}
-.sl-page .sl-main .ld-ph3{width:52px;height:52px}
-@media (max-height:700px){.ld-quick{height:100px;margin-top:10px}.ld-quick img{max-height:56px}.landing .ld-sec-s{margin-top:10px}.landing .ld-chat{margin-top:10px}}
-@media (max-height:620px){.ld-quick{height:80px}.ld-quick img{max-height:40px}.ld-banner{aspect-ratio:2.8/1}.ld-slide{padding-top:4px}.sl-page{gap:6px}.sl-page .sl-card,.sl-page .sl-main{min-height:54px}.sl-page .sl-main .ld-ph3{width:42px;height:42px}}
-@media (max-height:620px){.landing .ld-src{display:none}}
-/* 큰 버튼: 어느 화면에서나 정사각형, 아이콘은 버튼의 약 64% (낮은 화면은 배너·간격을 줄여 스크롤 없게) */
-.ld-quick,.ld-quick button,.ld-quick button.on{height:auto!important}
-.ld-quick button,.ld-quick button.on{aspect-ratio:1/1;padding:10px 10px 14px;gap:6px}
-.ld-quick img{flex:none;width:64%;height:auto;max-height:none!important;aspect-ratio:1/1;object-fit:contain}
-@media (max-height:800px){.ld-banner{aspect-ratio:2.5/1}.landing .ld-sec-s{margin-top:10px}.landing .ld-chat{margin-top:10px}.ld-quick{margin-top:10px}}
-@media (max-height:700px){.ld-banner{aspect-ratio:3.2/1}.landing .ld-src{display:none}.ld-quick img{width:56%}.ld-slide{padding-top:4px}.sl-page{gap:6px}.sl-page .sl-card,.sl-page .sl-main{min-height:54px}.sl-page .sl-main .ld-ph3{width:42px;height:42px}}
-/* 정사각형 버튼 크기 상한: 넓은 화면은 180px, 아주 낮은 화면은 136px (가운데 정렬) */
-.ld-quick{grid-template-columns:repeat(2,minmax(0,180px));justify-content:center}
-@media (max-height:620px){.ld-quick{grid-template-columns:repeat(2,minmax(0,136px))}.ld-quick strong{font-size:16px}}
+.sl-card .ld-star{position:absolute;right:2px;top:50%;margin:0;transform:translateY(-50%)}
+/* ⑥ 챗봇 줄 (닫힘 58, 알약) */
+.landing .ld-chat{margin:16px 16px 0;box-shadow:0 2px 12px rgba(17,17,17,.07)}
+.landing .ld-chat.open{margin-inline:16px}
+.ld-chat-bar{min-height:56px;padding:0 8px 0 14px}
+.ld-spark{color:#2f6fde}
+.ld-spark svg{width:26px;height:26px}
+.ld-tgroup button{font-size:15px;font-weight:700;color:#8b909b}
+.ld-chat-go{width:40px;height:40px}
+/* ⑦ 달빛상품권 줄 */
+.landing .ld-pay{min-height:62px;margin:12px 16px 0;padding:8px 10px;border:1px solid #e6e6e3;border-radius:14px;background:#f7f7f5}
+.ld-payb{min-width:66px;min-height:44px;justify-content:center;border:1px solid #e6e6e3;border-radius:8px}
+/* ⑧ 출처 문구 */
+.landing .ld-src{font-size:12px;color:#5f5f5f;margin:8px 20px 0}
+/* 큰 화면 (폭 430 · 높이 900 이상) */
+@media (min-width:430px) and (min-height:900px){.ld-quick img{width:104px;height:104px}.ld-quick strong{font-size:22px}}
+/* 높이 740 이하: 배너 2.3:1, 명소 줄 48, 이미지 자리 40, 큰 버튼 이미지 44~54, 출처 숨김 */
+@media (max-height:740px){.ld-banner{aspect-ratio:2.3/1}.sl-card{min-height:48px}.sl-main{min-height:46px;padding-block:3px}.sl-main .ld-ph3{width:40px;height:40px;border-radius:9px}.ld-quick img{width:50px;height:50px}.ld-quick button{height:104px}.landing .ld-src{display:none}}
+@media (max-height:680px){.ld-quick img{width:44px;height:44px}.ld-quick button{height:96px}.landing .ld-chat{margin-top:12px}.landing .ld-sec-s{padding-top:10px}}
+@media (max-height:680px){.ld-area{margin-top:0}.ld-quick{margin-top:10px}.ld-quick button{height:86px;padding:8px 12px 10px;gap:4px}.landing .ld-sec-s{padding:8px 20px 4px}.landing .ld-chat{margin-top:10px}.landing .ld-pay{margin-top:8px}}
+/* 넓고 낮은 화면(430폭 등): 배너가 커진 만큼 챗봇·달빛 위 간격만 조금 줄인다 */
+@media (min-width:410px) and (max-height:900px){.landing .ld-chat{margin-top:8px}}
+@media (min-width:410px) and (max-height:680px){.landing .ld-pay{margin-top:6px}}
