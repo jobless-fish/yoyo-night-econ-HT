@@ -67,7 +67,7 @@ jobs:
           # Contents · Pull requests · Workflows 쓰기)을 넣습니다. 없으면 Actions 기본 토큰.
           GITHUB_TOKEN: ${{ secrets.MERGE_TOKEN || github.token }}
           # MERGE_TOKEN으로 병합하면 main push가 next-task를 직접 깨우므로 중복 실행하지 않음
-          NEXT_TASK_AFTER_MERGE: ${{ (secrets.MERGE_TOKEN != '' && vars.NEXT_TASK_ON_PUSH != 'off') && 'off' || vars.NEXT_TASK_AFTER_MERGE || 'on' }}
+          NEXT_TASK_AFTER_MERGE: ${{ vars.NEXT_TASK_AFTER_MERGE || 'off' }}   # 토큰 절약: 기본은 병합 뒤 🧭 안 깨움
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_VOTE_CHANNEL_ID: ${{ vars.DISCORD_VOTE_CHANNEL_ID }}
           MERGE_VOTERS: ${{ vars.MERGE_VOTERS }}
