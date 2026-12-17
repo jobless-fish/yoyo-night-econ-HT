@@ -1339,16 +1339,14 @@ export default function Prototype(){
  },[guestPosts.map(p=>p.id).join()]);
  useEffect(()=>{if(!newPost)return;const t=setTimeout(()=>setNewPost(null),5200);return()=>clearTimeout(t)},[newPost]);
  // 홈 배너: 4초마다 다음 장으로, 마지막 다음엔 되감지 않고 첫 장이 이어서 온다 (같은 묶음을 3번 이어 붙이고 가운데 묶음을 보여 줌).
- // 양옆 배너는 살짝 돌고 작아져 곡선 위를 도는 느낌. 손으로 넘기면 8초 쉬고, '동작 줄이기'면 자동 넘김·기울기 없음.
+ // 가운데가 아닌 배너는 아주 살짝 흐리게. 손으로 넘기면 8초 쉬고, '동작 줄이기'면 자동 넘김 없음.
  const bannerRef=useRef<HTMLDivElement>(null),bannerPause=useRef(0);
  useEffect(()=>{const el=bannerRef.current;if(page!=='home'||!el)return;
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches,n=BANNERS.length;
   const kids=()=>[...el.children] as HTMLElement[];
   const at=(c:HTMLElement)=>c.offsetLeft+c.offsetWidth/2-el.clientWidth/2;   // 이 배너가 가운데 오는 scrollLeft
   const near=()=>{const cs=kids();return cs.reduce((b,c,j)=>Math.abs(at(c)-el.scrollLeft)<Math.abs(at(cs[b])-el.scrollLeft)?j:b,0)};
-  const curve=()=>{if(reduce)return;const mid=el.scrollLeft+el.clientWidth/2;
-   for(const c of kids()){const d=Math.max(-1.6,Math.min(1.6,(c.offsetLeft+c.offsetWidth/2-mid)/c.offsetWidth));
-    c.style.transform=`perspective(900px) rotateY(${(-d*16).toFixed(2)}deg) scale(${(1-Math.min(1,Math.abs(d))*.1).toFixed(3)})`}};
+  const curve=()=>{const i=near();kids().forEach((c,j)=>c.classList.toggle('side',j!==i))};
   const jump=(left:number)=>{el.style.scrollSnapType='none';el.scrollTo({left,behavior:'instant' as ScrollBehavior});el.getBoundingClientRect();el.style.scrollSnapType=''};
   const wrap=()=>{const cs=kids(),i=near();if(i<n)jump(el.scrollLeft+at(cs[i+n])-at(cs[i]));else if(i>=2*n)jump(el.scrollLeft-(at(cs[i])-at(cs[i-n])));curve()};
   jump(at(kids()[n]));curve();

@@ -515,9 +515,9 @@ body,.app button,.app input,.app textarea,.app select{font-family:'Pretendard Va
 @media (max-height:780px){.landing .ld-pay{display:none}.ld-quick{min-height:104px}.landing .ld-sec-s{margin-top:12px}.landing .ld-chat{margin-top:12px}}
 @media (max-height:660px){.ld-banner{aspect-ratio:2.4/1}.ld-quick img{max-height:72px}}
 @media (max-height:620px){.ld-quick{height:96px;margin-top:10px}.ld-quick img{max-height:52px}.landing .ld-sec-s{margin-top:8px}.landing .ld-chat{margin-top:8px}.ld-banner{aspect-ratio:2.4/1}}
-/* 배너 곡선 회전: 기울기는 스크립트가 넣고, 여기선 부드럽게 따라가게만 */
-.ld-banners{perspective:900px;padding-block:4px}
-.ld-banner{transform-origin:50% 50%;will-change:transform;transition:transform .12s linear}
+/* 배너: 왜곡 없이 옆으로만. 가운데가 아닌 배너는 아주 살짝 흐리게 */
+.ld-banner{transition:filter .3s ease}
+.ld-banner.side{filter:blur(1.2px)}
 /* 명소: 두 줄씩 한 장, 한 장씩 왼쪽으로 */
 .ld-strack{transform:translateX(calc(var(--i,0) * (-100% - 12px)));gap:12px}
 .sl-page{flex:0 0 100%;display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none;min-width:0}
