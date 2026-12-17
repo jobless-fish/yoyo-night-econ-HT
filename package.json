@@ -1,0 +1,25 @@
+{
+  "name": "yoyo",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/server",
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm run build -w @yoyo/web",
+    "start": "npm start -w @yoyo/server",
+    "dev": "npm run build && npm start",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run e2e -- --grep @api",
+    "e2e": "playwright test --config e2e/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  }
+}
