@@ -527,3 +527,10 @@ body,.app button,.app input,.app textarea,.app select{font-family:'Pretendard Va
 @media (max-height:700px){.ld-quick{height:100px;margin-top:10px}.ld-quick img{max-height:56px}.landing .ld-sec-s{margin-top:10px}.landing .ld-chat{margin-top:10px}}
 @media (max-height:620px){.ld-quick{height:80px}.ld-quick img{max-height:40px}.ld-banner{aspect-ratio:2.8/1}.ld-slide{padding-top:4px}.sl-page{gap:6px}.sl-page .sl-card,.sl-page .sl-main{min-height:54px}.sl-page .sl-main .ld-ph3{width:42px;height:42px}}
 @media (max-height:620px){.landing .ld-src{display:none}}
+/* 큰 버튼 정사각형 + 아이콘 조금 크게 (화면이 낮으면 정사각형 대신 높이를 줄인다) */
+.ld-quick{height:auto}
+.ld-quick button,.ld-quick button.on{aspect-ratio:1/1;height:auto;padding:12px 10px 16px;gap:8px}
+.ld-quick img{max-height:96px}
+@media (max-height:800px){.ld-quick button,.ld-quick button.on{aspect-ratio:auto;height:132px}.ld-quick img{max-height:76px}}
+@media (max-height:700px){.ld-quick button,.ld-quick button.on{height:104px;gap:4px;padding-bottom:12px}.ld-quick img{max-height:56px}}
+@media (max-height:620px){.ld-quick button,.ld-quick button.on{height:84px}.ld-quick img{max-height:40px}}
