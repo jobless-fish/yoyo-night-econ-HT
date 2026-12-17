@@ -515,3 +515,6 @@ body,.app button,.app input,.app textarea,.app select{font-family:'Pretendard Va
 @media (max-height:690px){.landing .ld-pay{display:none}.ld-quick{min-height:104px}.landing .ld-sec-s{margin-top:12px}.landing .ld-chat{margin-top:12px}}
 @media (max-height:660px){.ld-banner{aspect-ratio:2.4/1}.ld-quick img{max-height:72px}}
 @media (max-height:620px){.ld-quick{height:96px;margin-top:10px}.ld-quick img{max-height:52px}.landing .ld-sec-s{margin-top:8px}.landing .ld-chat{margin-top:8px}.ld-banner{aspect-ratio:2.4/1}}
+/* 배너 곡선 회전: 기울기는 스크립트가 넣고, 여기선 부드럽게 따라가게만 */
+.ld-banners{perspective:900px;padding-block:4px}
+.ld-banner{transform-origin:50% 50%;will-change:transform;transition:transform .12s linear}

@@ -1335,12 +1335,25 @@ export default function Prototype(){
   const s=byId(p.storeId),b=postOpts(p)[0];setNewPost({id:p.id,text:`${iga(s.name)} 자리를 올렸어요${b?` · ${b}`:''}`});
  },[guestPosts.map(p=>p.id).join()]);
  useEffect(()=>{if(!newPost)return;const t=setTimeout(()=>setNewPost(null),5200);return()=>clearTimeout(t)},[newPost]);
- // 홈 배너: 4초마다 다음 장으로. 손으로 넘기면 8초 쉬고, '동작 줄이기'면 멈춘다
+ // 홈 배너: 4초마다 다음 장으로, 마지막 다음엔 되감지 않고 첫 장이 이어서 온다 (같은 묶음을 3번 이어 붙이고 가운데 묶음을 보여 줌).
+ // 양옆 배너는 살짝 돌고 작아져 곡선 위를 도는 느낌. 손으로 넘기면 8초 쉬고, '동작 줄이기'면 자동 넘김·기울기 없음.
  const bannerRef=useRef<HTMLDivElement>(null),bannerPause=useRef(0);
- useEffect(()=>{if(page!=='home'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const t=setInterval(()=>{const el=bannerRef.current;if(!el||Date.now()<bannerPause.current||document.hidden)return;
-   const cs=[...el.children] as HTMLElement[],x0=cs[0]?.offsetLeft??0,pos=cs.map(c=>c.offsetLeft-x0),i=pos.reduce((b,p,j)=>Math.abs(p-el.scrollLeft)<Math.abs(pos[b]-el.scrollLeft)?j:b,0);el.scrollTo({left:pos[(i+1)%cs.length],behavior:'smooth'})},4000);
-  return()=>clearInterval(t)},[page]);
+ useEffect(()=>{const el=bannerRef.current;if(page!=='home'||!el)return;
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches,n=BANNERS.length;
+  const kids=()=>[...el.children] as HTMLElement[];
+  const at=(c:HTMLElement)=>c.offsetLeft+c.offsetWidth/2-el.clientWidth/2;   // 이 배너가 가운데 오는 scrollLeft
+  const near=()=>{const cs=kids();return cs.reduce((b,c,j)=>Math.abs(at(c)-el.scrollLeft)<Math.abs(at(cs[b])-el.scrollLeft)?j:b,0)};
+  const curve=()=>{if(reduce)return;const mid=el.scrollLeft+el.clientWidth/2;
+   for(const c of kids()){const d=Math.max(-1.6,Math.min(1.6,(c.offsetLeft+c.offsetWidth/2-mid)/c.offsetWidth));
+    c.style.transform=`perspective(900px) rotateY(${(-d*16).toFixed(2)}deg) scale(${(1-Math.min(1,Math.abs(d))*.1).toFixed(3)})`}};
+  const jump=(left:number)=>{el.style.scrollSnapType='none';el.scrollTo({left,behavior:'instant' as ScrollBehavior});el.getBoundingClientRect();el.style.scrollSnapType=''};
+  const wrap=()=>{const cs=kids(),i=near();if(i<n)jump(el.scrollLeft+at(cs[i+n])-at(cs[i]));else if(i>=2*n)jump(el.scrollLeft-(at(cs[i])-at(cs[i-n])));curve()};
+  jump(at(kids()[n]));curve();
+  let raf=0,idle=0;
+  const onScroll=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(curve);clearTimeout(idle);idle=window.setTimeout(wrap,160)};
+  el.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',curve);
+  const t=reduce?0:window.setInterval(()=>{if(Date.now()<bannerPause.current||document.hidden)return;const cs=kids();el.scrollTo({left:at(cs[Math.min(cs.length-1,near()+1)]),behavior:'smooth'})},4000);
+  return()=>{el.removeEventListener('scroll',onScroll);window.removeEventListener('resize',curve);cancelAnimationFrame(raf);clearTimeout(idle);if(t)clearInterval(t)}},[page]);
  // 새 매칭요청이 끼어들거나 하나가 빠져도 보던 카드를 그대로 보여 준다 (아직 안 골랐으면 맨 앞 추천 카드)
  const railKey=homePosts.map(p=>p.id).join();
  useEffect(()=>{const rail=railRef.current;const left=rail&&(picked?cardLeft(rail,pickedPost):0);if(rail&&typeof left==='number'){railMoving.current=Date.now()+200;rail.scrollLeft=left}},[railKey,page]);
@@ -1451,7 +1464,7 @@ export default function Prototype(){
  </section>
  :page==='home'?<section className="landing">
   <button className="ld-area" onClick={()=>setModal('location')} aria-label={`지역 ${area.name}, 바꾸기`}><SewingPinIcon width={20} height={20}/>{area.name===ORIGIN.name?'성수동 전체':area.name}<ChevronDownIcon/></button>
-  <div className="ld-banners" ref={bannerRef} onPointerDown={()=>{bannerPause.current=Date.now()+8000}} aria-label="서울 밤 행사 안내">{BANNERS.map((b,i)=><a key={b.src} className="ld-banner" href={b.href} target="_blank" rel="noopener noreferrer"><img src={b.src} alt={b.alt}/><span>{i+1} / {BANNERS.length}</span><small className="ld-bsrc">이미지 출처: 서울특별시</small></a>)}</div>
+  <div className="ld-banners" ref={bannerRef} onPointerDown={()=>{bannerPause.current=Date.now()+8000}} aria-label="서울 밤 행사 안내">{[0,1,2].flatMap(k=>BANNERS.map((b,i)=><a key={k+b.src} className="ld-banner" href={b.href} target="_blank" rel="noopener noreferrer" aria-hidden={k!==1||undefined} tabIndex={k!==1?-1:undefined}><img src={b.src} alt={k===1?b.alt:''}/><span>{i+1} / {BANNERS.length}</span><small className="ld-bsrc">이미지 출처: 서울특별시</small></a>))}</div>
   <nav className="ld-quick" aria-label="주요 메뉴">
    <button onClick={()=>{setMain('식당 · 카페');setSubs([]);setPage('near')}} aria-label={`빈자리찾기, 자리 있는 가게 ${homePosts.length}곳`}><img src="/home/find-seat.webp" alt="" width={256} height={256}/><strong>빈자리찾기</strong><ChevronRightIcon className="ld-qchev" width={18} height={18} aria-hidden="true"/></button>
    <button onClick={()=>setPage('spots')} aria-label="명소 찾기, 붐빔 정도와 주변 혜택"><img src="/home/find-spot.webp" alt="" width={256} height={256}/><strong>명소 찾기</strong><ChevronRightIcon className="ld-qchev" width={18} height={18} aria-hidden="true"/></button>
