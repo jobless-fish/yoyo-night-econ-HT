@@ -25,6 +25,18 @@
   --yoyo-shell: 68rem;
   --yoyo-control-height: 2.75rem;
   --yoyo-shadow-card: 0 0.25rem 1rem rgb(30 34 48 / 9%);
+  /* W0-8 · 운영 대시보드 · 하단 매칭 카드 공통 */
+  --yoyo-color-brand: #f76040;          /* 코랄: 실제 매칭 · 착석 · 강조 */
+  --yoyo-color-brand-light: #ffb8a3;
+  --yoyo-color-brand-pale: #ffe3da;
+  --yoyo-gradient-brand: linear-gradient(135deg, #ff8159, #f76040 50%, #df4223);
+  --yoyo-color-ok: #24805f;             /* 목표 안 */
+  --yoyo-color-off: #c43a1e;            /* 목표 밖 */
+  --yoyo-color-real-bg: #fff1eb;        /* 실제 매칭 줄 · 배지 바탕 */
+  --yoyo-color-dummy-bg: #f1ece7;       /* 더미 줄 · 배지 바탕 */
+  --yoyo-shadow-brand: 0 14px 30px -14px rgb(223 66 35 / 55%);
+  --yoyo-shadow-soft: 0 1px 2px rgb(30 34 48 / 4%), 0 10px 30px -14px rgb(30 34 48 / 16%);
+  --yoyo-ring-brand: 0 0 0 4px rgb(247 96 64 / 14%);
 }
 
 * { box-sizing: border-box; }
