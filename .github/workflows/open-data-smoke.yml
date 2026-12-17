@@ -1,0 +1,31 @@
+name: Open data live smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [e-pm]
+    paths:
+      - ".github/workflows/open-data-smoke.yml"
+      - "scripts/open-data-smoke.ts"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-providers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify authenticated provider responses
+        env:
+          SEOUL_OPEN_DATA_KEY: ${{ secrets.SEOUL_OPEN_DATA_KEY }}
+          SEOUL_CITYDATA_BASE_URL: ${{ vars.SEOUL_CITYDATA_BASE_URL }}
+          MOIS_RESTAURANT_API_KEY: ${{ secrets.MOIS_RESTAURANT_API_KEY }}
+          NTS_BUSINESS_STATUS_API_KEY: ${{ secrets.NTS_BUSINESS_STATUS_API_KEY }}
+        run: node scripts/open-data-smoke.ts
