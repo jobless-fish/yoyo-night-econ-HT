@@ -537,3 +537,15 @@ body,.app button,.app input,.app textarea,.app select{font-family:'Pretendard Va
 /* 넓고 낮은 화면(430폭 등): 배너가 커진 만큼 챗봇·달빛 위 간격만 조금 줄인다 */
 @media (min-width:410px) and (max-height:900px){.landing .ld-chat{margin-top:8px}}
 @media (min-width:410px) and (max-height:680px){.landing .ld-pay{margin-top:6px}}
+/* 아이콘은 버튼 안 남는 높이에 맞춰 줄어든다 (폰 브라우저 높이가 달라도 테두리 밖으로 안 나감) */
+.ld-quick button{overflow:hidden}
+.ld-quick img,.ld-quick button img{flex:1 1 0;min-height:0;width:100%;height:auto;max-width:none;max-height:80px;object-fit:contain}
+@media (min-width:430px) and (min-height:900px){.ld-quick img,.ld-quick button img{max-height:104px}}
+@media (max-height:740px){.ld-quick img,.ld-quick button img{width:100%;height:auto;max-height:54px}}
+.ld-quick strong,.ld-qchev{flex:none}
+/* 폰 브라우저(주소창 때문에 높이 741~800)도 한 화면: 낮은 화면 배치를 800까지 넓힌다 */
+@media (max-height:800px){.ld-banner{aspect-ratio:2.3/1}.sl-card{min-height:48px}.sl-main{min-height:46px;padding-block:3px}.sl-main .ld-ph3{width:40px;height:40px;border-radius:9px}.ld-quick button{height:112px}.ld-quick img,.ld-quick button img{max-height:58px}.landing .ld-src{display:none}}
+@media (max-height:740px){.ld-quick button{height:104px}.ld-quick img,.ld-quick button img{max-height:54px}}
+@media (max-height:680px){.ld-quick button{height:86px}}
+/* 아주 낮은 화면(620 이하)만 달빛상품권 줄을 숨긴다 */
+@media (max-height:620px){.landing .ld-pay{display:none}}
