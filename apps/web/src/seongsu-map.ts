@@ -24,7 +24,7 @@ const storeCoordinates = new Map<string, Coordinates>([["요요 시연 매장", 
 export type StoreMapEntry = {
   store: string;
   element: HTMLElement;
-  badge?: string;
+  icon?: string;
   onSelect?: () => void;
 };
 
@@ -59,13 +59,12 @@ export function createSeongsuMap(showGuestLocation: boolean, onAvailability?: (r
     markers.delete(store);
   }
 
-  function select(store: string, target: HTMLElement) {
+  function highlight(store: string) {
     activeStore = store;
     for (const entry of entries) {
-      entry.element.classList.toggle("map-selected", entry.store === store && !entry.element.hidden);
+      if (!showGuestLocation) entry.element.classList.toggle("map-selected", entry.store === store && !entry.element.hidden);
     }
     for (const [name, { pin }] of markers) pin?.setAttribute("aria-pressed", String(name === store));
-    target.scrollIntoView({ block: "nearest" });
   }
 
   function sync() {
@@ -73,22 +72,19 @@ export function createSeongsuMap(showGuestLocation: boolean, onAvailability?: (r
     const sdk = maps;
     const instance = map;
     const stores = new Set(entries.map(entry => entry.store).filter(store => storeCoordinates.has(store)));
-    if (!activeStore || !stores.has(activeStore)) {
+    if (!activeStore || !entries.some(entry => entry.store === activeStore)) {
       activeStore = showGuestLocation
-        ? entries.find(entry => !entry.element.hidden && stores.has(entry.store))?.store
+        ? entries.find(entry => !entry.element.hidden)?.store
         : undefined;
     }
     for (const name of markers.keys()) {
       if (!stores.has(name)) removeMarker(name);
     }
     for (const name of stores) {
-      const firstEntry = () => entries.find(item => item.store === name && !item.element.hidden) ??
+      const firstEntry = () => entries.find(item => item.store === name && item.element.classList.contains("offer-selected")) ??
+        entries.find(item => item.store === name && !item.element.hidden) ??
         entries.find(item => item.store === name);
-      const existing = markers.get(name);
-      if (existing) {
-        if (existing.pin) existing.pin.textContent = firstEntry()?.badge ?? name;
-        continue;
-      }
+      if (markers.has(name)) continue;
       const coordinates = storeCoordinates.get(name);
       if (!coordinates) continue;
       const position = new sdk.LatLng(...coordinates);
@@ -96,18 +92,22 @@ export function createSeongsuMap(showGuestLocation: boolean, onAvailability?: (r
       const listener = () => {
         const entry = firstEntry();
         if (!entry) return;
-        entry.onSelect?.();
-        select(name, entry.element);
+        highlight(name);
+        if (entry.onSelect) entry.onSelect();
+        else entry.element.scrollIntoView({ block: "nearest" });
         entry.element.querySelector<HTMLButtonElement>(".map-store-button")?.focus({ preventScroll: true });
       };
       sdk.event.addListener(marker, "click", listener);
       const item: StoreMarker = { marker, listener };
-      const badge = firstEntry()?.badge;
-      if (showGuestLocation && badge) {
+      const icon = firstEntry()?.icon;
+      if (showGuestLocation && icon) {
         const pin = document.createElement("button");
         pin.type = "button";
-        pin.className = "map-capacity-pin";
-        pin.textContent = badge;
+        pin.className = "map-capacity-pin map-food-pin";
+        const image = document.createElement("img");
+        image.src = icon;
+        image.alt = "";
+        pin.append(image);
         pin.setAttribute("aria-label", `${name} 자리 선택`);
         pin.setAttribute("aria-pressed", String(name === activeStore));
         pin.addEventListener("click", listener);
@@ -117,11 +117,12 @@ export function createSeongsuMap(showGuestLocation: boolean, onAvailability?: (r
       markers.set(name, item);
     }
 
+    for (const [name, { pin }] of markers) pin?.setAttribute("aria-pressed", String(name === activeStore));
     status.textContent = stores.size ? "좌표가 등록된 매장만 표시합니다." : "지도에 표시할 매장이 아직 없어요.";
     for (const { store, element, onSelect } of entries) {
       const coordinates = storeCoordinates.get(store);
       if (!coordinates) continue;
-      element.classList.toggle("map-selected", store === activeStore && !element.hidden);
+      if (!showGuestLocation) element.classList.toggle("map-selected", store === activeStore && !element.hidden);
       if (element.querySelector(".map-store-button")) continue;
       const button = document.createElement("button");
       button.className = "button secondary map-store-button";
@@ -131,7 +132,8 @@ export function createSeongsuMap(showGuestLocation: boolean, onAvailability?: (r
       button.addEventListener("click", () => {
         onSelect?.();
         instance.panTo(new sdk.LatLng(...coordinates));
-        select(store, section);
+        highlight(store);
+        section.scrollIntoView({ block: "nearest" });
       });
       element.append(button);
     }
@@ -251,5 +253,5 @@ export function createSeongsuMap(showGuestLocation: boolean, onAvailability?: (r
     status.textContent = "지도 연결 전에도 아래 목록을 이용할 수 있어요.";
   }
 
-  return { section, update(next: readonly StoreMapEntry[]) { entries = next; sync(); } };
+  return { section, highlight, update(next: readonly StoreMapEntry[]) { entries = next; sync(); } };
 }
