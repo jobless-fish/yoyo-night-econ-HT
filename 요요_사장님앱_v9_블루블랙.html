@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B202B">
+<title>요요 사장님 · 우리 가게</title>
+<meta name="claude:search" content="요요 사장님 앱의 반응형 시안으로, 각 화면이 스크롤 없이 한 화면에 들어갑니다. PC에서는 사이드바, 모바일에서는 하단 탭으로 바뀌며 매칭요청 보내기와 착석 확인, 우리 가게 성과, 손님 후기와 답글, 가게 설정을 봅니다. 배달앱 사장님 센터 같은 매장 관리 화면입니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+:root{
+  --bg:#EFF0F6; --card:#FFFFFF; --ink:#1B202B; --ink2:#595D70; --ink3:#898D9C; --line:#DFE1E8; --soft:#F5F6FC; --soft2:#EAECF2;
+  --coral:#111622; --coral-d:#080D1A; --coral-s:#F2F3F9; --grad:linear-gradient(135deg,#222740 0%,#111622 45%,#00000A 100%);
+  --green:#575B6F; --green-s:#EEEFF5; --amber:#5F6376; --amber-s:#F2F3F9;
+  --font:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  --gap:8px; --pad:12px; --r:16px;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{color-scheme:light}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+h1,h2,p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--ink2)} .xs{font-size:12px;color:var(--ink3)}
+
+/* ===== shell: 한 화면 고정 ===== */
+.app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:1fr;overflow:hidden}
+.side{display:none}
+.top{grid-row:1;background:var(--ink);color:#FFFFFF;padding:calc(env(safe-area-inset-top) + 8px) 14px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top .t{display:flex;flex-direction:column;min-width:0}
+.top .e{font-size:11px;color:#C9CBD5;font-weight:600}
+.top h1{font-size:19px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;background:rgba(255,255,255,.1);border-radius:999px;padding:6px 10px;white-space:nowrap}
+.live i{width:7px;height:7px;border-radius:50%;background:#C0C2CD;box-shadow:0 0 0 3px rgba(15,23,41,.25)}
+.main{grid-row:2;min-height:0;padding:var(--pad);overflow:hidden}
+.view{display:none;height:100%;min-height:0;flex-direction:column;gap:var(--gap)}
+.view.on{display:flex}
+.tabbar{grid-row:3;background:#FFFFFF;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+.tabbar button{border:none;background:none;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700;color:var(--ink3);position:relative;border-radius:12px}
+.tabbar svg{width:22px;height:22px}
+.tabbar [aria-selected="true"]{color:var(--coral-d)}
+.dot{position:absolute;top:5px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--coral);color:#FFFFFF;font-size:10px;line-height:16px;text-align:center;font-weight:800}
+
+/* ===== 공통 ===== */
+.card{background:var(--card);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.grow{flex:1 1 0;min-height:0}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hd h2{font-size:16px;font-weight:800;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.chip.g{color:var(--green);background:var(--green-s)} .chip.c{color:#FFFFFF;background:var(--coral)} .chip.cs{color:var(--coral-d);background:var(--coral-s)} .chip.n{color:var(--ink2);background:var(--soft2)} .chip.a{color:var(--amber);background:var(--amber-s)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.banner{display:flex;gap:8px;align-items:center;background:var(--coral-s);border-radius:12px;padding:8px 12px;font-size:12.5px;line-height:1.4;color:#00000A}
+.banner svg{flex:none}
+.tchips{display:flex;gap:6px}
+.tchip{flex:1;min-height:44px;padding:0 6px;border-radius:12px;font-size:14px;border:1px solid var(--line);background:var(--soft);font-weight:600;white-space:nowrap}
+.tchip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#FFFFFF;font-weight:800}
+.switch{position:relative;width:46px;height:28px;flex:none;border-radius:999px;border:none;padding:0;background:#C0C2CD}
+.switch span{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#FFFFFF;transition:transform 160ms var(--ease-out)}
+.switch[aria-checked="true"]{background:var(--coral)} .switch[aria-checked="true"] span{transform:translateX(18px)}
+.cta{min-height:52px;border-radius:14px;border:none;background:var(--grad);color:#FFFFFF;font-size:17px;font-weight:800;width:100%;box-shadow:0 8px 18px -10px rgba(15,23,41,.7)}
+.cta:disabled{background:#C0C2CD;box-shadow:none;cursor:default}
+.cta.done{background:var(--green);box-shadow:none}
+.ghost{min-height:40px;border-radius:12px;border:1px solid var(--line);background:#FFFFFF;font-size:13px;font-weight:600;padding:0 12px}
+.link{border:none;background:none;padding:4px 0;color:var(--coral-d);font-weight:700;font-size:13px;white-space:nowrap}
+.pager{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--ink2)}
+.pager button{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:#FFFFFF;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}
+.pager button:disabled{opacity:.35;cursor:default}
+.fit{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:8px}
+.empty{flex:1;border:1px dashed #CFD1DA;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ink3);font-size:13px;padding:12px}
+
+/* 손님 카드 */
+.m{border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);background:#FFFFFF;flex:none}
+.m.new{background:var(--ink);color:#FFFFFF;border-color:var(--ink);animation:pop .3s var(--ease-out)}
+.m.new .muted{color:#C9CBD5}
+.m.arr{border:2px solid var(--coral);background:#FCFCFC}
+.m .big{font-size:19px;font-weight:800}
+.m .perk{font-weight:800;color:var(--coral-d)} .m.new .perk{color:#B1B3BF}
+.code{font-size:28px;font-weight:900;letter-spacing:6px;color:var(--coral-d);line-height:1.1}
+.m .acts{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn-s{min-height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#FFFFFF;font-size:13px;font-weight:700;white-space:nowrap}
+.btn-s.p{background:var(--ink);color:#FFFFFF;border-color:var(--ink)}
+.m.new .btn-s{background:#FFFFFF;color:var(--ink);border:none}
+.m.new .link{color:#B1B3BF}
+@keyframes pop{0%{transform:scale(.97);opacity:.3}100%{transform:scale(1);opacity:1}}
+
+/* 콜 · 오늘 */
+.card.call{flex-direction:row;align-items:center;gap:10px;padding:10px 12px}
+.call .ct{flex:1;min-width:0;font-size:13px;line-height:1.35}
+.call .ct b{font-size:14px}
+.card.call.over{opacity:.6}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.st{background:#FFFFFF;border-radius:12px;padding:7px 8px;display:flex;flex-direction:column;gap:1px}
+.st span{font-size:11px;color:var(--ink2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st b{font-size:18px;font-weight:800}
+.st b small{font-size:11px;font-weight:700;color:var(--ink2);margin-left:1px}
+
+/* 성과 */
+.seg{display:flex;background:#DDDFE6;border-radius:12px;padding:3px}
+.seg button{flex:1;border:none;background:none;border-radius:10px;min-height:34px;padding:0 10px;font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:#FFFFFF;color:var(--ink);box-shadow:0 1px 3px rgba(15,23,41,.08)}
+.hero{background:var(--ink);color:#FFFFFF;border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:14px}
+.ring{width:72px;height:72px;position:relative;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900}
+.hero .ht{flex:1;display:flex;flex-direction:column;gap:6px}
+.hero .lb{font-size:11px;color:#C9CBD5;font-weight:700}
+.hero .hh{font-size:16px;font-weight:800}
+.hero .subs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hero .subs div{background:rgba(255,255,255,.08);border-radius:10px;padding:5px 8px;font-size:11px;color:#C9CBD5;display:flex;justify-content:space-between;align-items:center;gap:4px}
+.hero .subs b{color:#FFFFFF;font-size:15px}
+.hero .tip{display:none}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.kpi{background:#FFFFFF;border-radius:12px;padding:8px 9px;display:flex;flex-direction:column;gap:1px}
+.kpi .l{font-size:11px;color:var(--ink2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-size:20px;font-weight:800;line-height:1.2}
+.kpi .v small{font-size:11px;font-weight:700;color:var(--ink2);margin-left:1px}
+.kpi .s{font-size:10.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stabs{display:flex;gap:4px;border-bottom:1px solid var(--soft2);margin:0 -2px}
+.stabs button{flex:1;border:none;background:none;min-height:36px;font-size:13px;font-weight:700;color:var(--ink3);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;padding:0 4px}
+.stabs button[aria-selected="true"]{color:var(--ink);border-color:var(--coral)}
+.panel{display:none;flex-direction:column;gap:8px;flex:1;min-height:0}
+.panel.on{display:flex}
+.funnel{display:flex;flex-direction:column;justify-content:space-around;gap:6px;flex:1}
+.fs{display:grid;grid-template-columns:62px 1fr 66px;align-items:center;gap:8px;font-size:13px}
+.fbar{height:22px;background:var(--soft2);border-radius:6px;overflow:hidden}
+.fbar i{display:block;height:100%;border-radius:6px;background:var(--coral)}
+.fs:nth-child(1) .fbar i{background:#C5C7D1}.fs:nth-child(2) .fbar i{background:#A4A7B4}
+.fs .n{text-align:right;font-weight:800}
+.fs .n small{font-weight:600;color:var(--ink3);font-size:11px}
+.bars{display:flex;align-items:flex-end;gap:5px;flex:1;min-height:70px;padding-top:16px}
+.bars .b{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bars .b i{display:block;width:100%;max-width:30px;background:#C5C7D1;border-radius:5px 5px 2px 2px;position:relative}
+.bars .b.pk i{background:var(--coral)}
+.bars .b i em{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10.5px;font-weight:800}
+.bars .b span{font-size:10.5px;color:var(--ink3)}
+.list{display:flex;flex-direction:column;flex:1;justify-content:space-around}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--soft2);font-size:13px}
+.li:first-child{border-top:none}
+.meter{height:7px;border-radius:99px;background:var(--soft2);overflow:hidden;flex:1}
+.meter i{display:block;height:100%;background:var(--green);border-radius:99px}
+.note{font-size:11.5px;color:var(--ink3);line-height:1.5}
+
+/* 후기 */
+.rsum{display:flex;align-items:center;gap:12px}
+.rsum .big{font-size:30px;font-weight:900;line-height:1}
+.tagchips{display:flex;flex-wrap:wrap;gap:4px}
+.tagchips span{font-size:11.5px;background:var(--soft2);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.tagchips span b{color:var(--green);margin-left:3px}
+.tagbars{display:none;flex-direction:column;gap:8px}
+.tb{display:grid;grid-template-columns:1fr 70px 34px;align-items:center;gap:8px;font-size:12.5px}
+.tb.neg .meter i{background:#A8ABB7}
+.filters{display:grid;grid-template-columns:repeat(4,auto);gap:5px}
+.filters button{min-height:36px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:#FFFFFF;font-size:12.5px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.filters button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
+.rv{background:var(--soft);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;flex:none}
+.rv .rh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rv .who{display:flex;align-items:center;gap:8px;min-width:0}
+.av{width:30px;height:30px;border-radius:50%;background:#FFFFFF;color:var(--ink);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11.5px;flex:none}
+.rv .who b{color:var(--ink);font-size:13px;display:block;white-space:nowrap}
+.rv .who span{font-size:11.5px;color:var(--ink3);white-space:nowrap}
+.tags{display:flex;gap:4px;overflow:hidden;flex-wrap:nowrap}
+.tag{font-size:11.5px;border-radius:6px;padding:2px 6px;background:#FFFFFF;border:1px solid var(--line);white-space:nowrap}
+.tag.neg{background:var(--amber-s);border-color:transparent;color:var(--amber)}
+.rv p{font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.rv .ft{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+.rv .rp{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.rv .rp b{color:var(--ink)}
+.rv .dsp{color:var(--amber);font-weight:700}
+
+/* 가게 설정 */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;font-size:13px}
+.kv .k{color:var(--ink2)} .kv .v{font-weight:700;text-align:right}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tile{background:var(--soft);border-radius:10px;padding:7px 10px}
+.tile span{font-size:11px;color:var(--ink2);display:block}
+.tile b{font-size:14px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.sw b{font-size:13.5px;display:block}
+.sw .xs{display:block}
+
+/* 오버레이 */
+.toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-10px);background:var(--ink);color:#FFFFFF;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s var(--ease-out),transform .2s var(--ease-out);z-index:50;max-width:calc(100% - 32px);text-align:center;box-shadow:0 10px 30px -10px rgba(15,23,41,.4)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.sheet-bg{position:fixed;inset:0;background:rgba(13,18,30,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#FFFFFF;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.sheet textarea{width:100%;min-height:96px;border-radius:12px;border:1px solid var(--line);padding:10px 12px;font-size:16px;resize:none}
+.sheet .btns{display:flex;gap:8px}
+.sheet .btns button{flex:1;min-height:46px;border-radius:12px;font-weight:800;border:1px solid var(--line);background:#FFFFFF}
+.sheet .btns .p{background:var(--ink);color:#FFFFFF;border-color:var(--ink)}
+.sheet .full{font-size:13.5px;line-height:1.55;background:var(--soft);border-radius:12px;padding:10px 12px}
+
+/* ===== 모바일 배치 ===== */
+#v-live .lcol{display:contents}
+#v-live .banner{order:1} #sendCard{order:2} #queueCard{order:3} #callCard{order:4} #today{order:5} .strip-wrap{order:6}
+.pc{display:none!important}
+
+/* 낮은 폰 (SE 등) */
+@media (max-width:899px) and (max-height:760px){
+  :root{--gap:6px;--pad:8px}
+  .top{padding-top:calc(env(safe-area-inset-top) + 6px);padding-bottom:8px}
+  .top h1{font-size:17px}
+  .banner .bx{display:none}
+  .card{padding:10px 12px;gap:6px}
+  .tchip{min-height:40px} .cta{min-height:46px;font-size:16px}
+  .tabbar button{min-height:44px}
+  .hero{padding:10px 12px} .ring{width:60px;height:60px} .ring b{font-size:16px}
+  .kpi .s{display:none}
+  .m{padding:10px 12px;gap:4px} .code{font-size:24px}
+  .st{padding:5px 8px} .st b{font-size:16px}
+  .sw .xs{display:none}
+}
+@media (max-width:899px) and (max-height:700px){
+  #today{display:none}
+  .m .hint{display:none}
+  .setnote{display:none}
+}
+
+/* ===== PC · 태블릿 ===== */
+@media (min-width:900px){
+  :root{--gap:14px;--pad:20px;--r:18px}
+  .app{grid-template-columns:auto 1fr;grid-template-rows:auto 1fr}
+  .tabbar{display:none}
+  .side{display:flex;grid-row:1/3;grid-column:1;flex-direction:column;width:224px;background:var(--ink);color:#FFFFFF;padding:20px 12px;gap:4px;overflow:hidden}
+  .brand{display:flex;align-items:baseline;gap:8px;padding:0 10px 14px}
+  .brand b{font-size:28px;font-weight:900;color:#FFFFFF;letter-spacing:-.04em}
+  .brand span{font-size:12px;color:#C9CBD5;font-weight:700}
+  .side .sb{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+  .side .sb b{font-size:16px;font-weight:800;display:block}
+  .side .sb span{font-size:12px;color:#C9CBD5}
+  .nav{border:none;background:none;color:#C9CBD5;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;font-size:15px;font-weight:700;text-align:left;position:relative}
+  .nav svg{width:20px;height:20px;flex:none}
+  .nav:hover{background:rgba(255,255,255,.06)}
+  .nav[aria-selected="true"]{background:#FFFFFF;color:var(--ink)}
+  .nav .dot{position:static;margin-left:auto}
+  .side .foot{margin-top:auto;font-size:11px;color:#898D9C;line-height:1.6;padding:0 10px}
+  .top{grid-column:2;background:var(--bg);color:var(--ink);padding:14px var(--pad) 0}
+  .top .e{color:var(--ink2);font-size:12px}
+  .top h1{font-size:24px}
+  .top .mob{display:none}
+  .top .live{background:#FFFFFF;border:1px solid var(--line)}
+  .main{grid-column:2;grid-row:2}
+  .pc{display:flex!important} .mo{display:none!important}
+  .toast{top:20px}
+  .sheet-bg{align-items:center}
+  .sheet{border-radius:20px}
+
+  /* 영업 */
+  #v-live.on{display:grid;grid-template-columns:minmax(320px,380px) minmax(0,1fr) minmax(280px,340px);gap:var(--gap)}
+  #v-live .lcol{display:flex;flex-direction:column;gap:var(--gap);min-height:0}
+  .card{padding:16px 18px;gap:10px}
+  .hd h2{font-size:17px}
+  .tchip{min-height:48px;font-size:15px}
+  .cta{min-height:56px;font-size:18px}
+  .banner{font-size:13px;padding:10px 14px}
+  .strip{grid-template-columns:1fr 1fr;gap:8px}
+  .st{background:var(--soft);padding:10px 12px}
+  .st b{font-size:22px}
+  .m{padding:14px 16px;gap:7px} .m .big{font-size:21px} .code{font-size:32px}
+
+  /* 성과 */
+  #v-stats.on{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto minmax(0,1fr);gap:var(--gap)}
+  #v-stats .seg{grid-column:1/-1;justify-self:start;min-width:320px}
+  #v-stats .hero{grid-column:1/2}
+  #v-stats .kpis{grid-column:2/4;grid-template-columns:repeat(4,1fr);gap:var(--gap)}
+  .kpi{padding:14px 16px;justify-content:center;gap:3px}
+  .kpi .l{font-size:12.5px} .kpi .v{font-size:28px} .kpi .s{font-size:12px}
+  .hero{padding:16px 18px} .ring{width:92px;height:92px} .ring b{font-size:24px}
+  .hero .tip{display:block;font-size:11.5px;color:#C9CBD5;line-height:1.4}
+  #anaCard .stabs{display:none}
+  #v-stats .pcard{display:flex!important}
+  #anaCard{display:contents}
+  #anaCard .panel{display:flex;background:#FFFFFF;border-radius:var(--r);padding:16px 18px;gap:10px}
+  #anaCard .panel[data-p="origin"],#anaCard .panel[data-p="guest"]{display:none}
+  .fs{grid-template-columns:72px 1fr 76px;font-size:14px}
+  .fbar{height:28px}
+  .li{font-size:14px;padding:9px 0}
+
+  /* 후기 */
+  #v-reviews.on{display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--gap)}
+  .rleft{display:flex;flex-direction:column;gap:var(--gap);min-height:0}
+  .tagchips{display:none} .tagbars{display:flex}
+  .rsum .big{font-size:40px}
+  .filters{grid-template-columns:1fr 1fr;gap:6px}
+  .filters button{min-height:40px;font-size:13px}
+  #rvFit{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:10px}
+  .rv{padding:12px 14px;gap:6px}
+  .rv p{-webkit-line-clamp:2;min-height:2.9em}
+  .rv .who b{font-size:14px}
+
+  /* 가게 */
+  #v-settings.on{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:var(--gap)}
+  .kv{font-size:14px;gap:8px 12px} .tile b{font-size:16px} .tile{padding:10px 12px}
+  .sw{font-size:14px}
+}
+/* 태블릿 · 노트북 폭 */
+@media (min-width:900px) and (max-width:1279px){
+  .side{width:76px;padding:20px 10px}
+  .brand span,.side .sb,.nav .lbl,.side .foot{display:none}
+  .brand{justify-content:center;padding:0 0 14px} .brand b{font-size:22px}
+  .nav{justify-content:center;padding:0}
+  .nav .dot{position:absolute;top:4px;right:6px}
+  #v-live.on{grid-template-columns:minmax(300px,1fr) minmax(0,1.15fr)}
+  #v-live .lcol.c3{display:none!important}
+  #v-live .lcol.c1 .strip-wrap{display:flex!important}
+  #v-live .strip-wrap .strip{grid-template-columns:repeat(4,1fr)}
+  #v-live .strip-wrap .st b{font-size:19px}
+  #v-reviews.on{grid-template-columns:250px minmax(0,1fr)}
+  #rvFit{grid-template-columns:1fr}
+}
+@media (min-width:1280px){ #v-live .strip-wrap{display:none!important} }
+/* 낮은 PC 화면 (1366×768 등) */
+@media (min-width:900px) and (max-height:820px){
+  :root{--gap:10px;--pad:16px}
+  .top{padding-top:10px} .top h1{font-size:21px}
+  .card{padding:12px 14px;gap:8px}
+  .kpi{padding:10px 12px} .kpi .v{font-size:24px}
+  .hero{padding:12px 14px} .ring{width:76px;height:76px} .ring b{font-size:20px}
+  .hero .tip{display:none}
+  .tchip{min-height:44px} .cta{min-height:50px}
+  .fbar{height:22px}
+  .banner .bx{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== 디자인 스킬 점검 반영 (12/17) — web-design-guidelines · emil-design-eng ===== */
+:root{--ease-out:cubic-bezier(.23,1,.32,1)}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform 160ms var(--ease-out),background-color 160ms var(--ease-out),color 160ms var(--ease-out),border-color 160ms var(--ease-out)}
+button:active:not(:disabled){transform:scale(.97)}
+h1,h2,.h{text-wrap:balance}
+@media (pointer:fine){html{overscroll-behavior:none}}
+.sheet-bg{overscroll-behavior:contain}
+.sheet{animation:sheet-in 280ms var(--ease-out)}
+@keyframes sheet-in{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){button:active:not(:disabled){transform:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="사장님 메뉴">
+    <div class="brand"><b>요요</b><span>사장님</span></div>
+    <div class="sb"><b>더미매장 01</b><span>주점 · 성수동2가 · 영업 중</span></div>
+    <nav style="display:flex;flex-direction:column;gap:4px" role="tablist">
+      <button class="nav" role="tab" data-tab="live" aria-selected="true" aria-label="영업"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h3l3-7 4 14 3-7h3"/></svg><span class="lbl">영업</span><span class="dot" data-badge="live" hidden></span></button>
+      <button class="nav" role="tab" data-tab="stats" aria-selected="false" aria-label="우리 가게 성과"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">우리 가게 성과</span></button>
+      <button class="nav" role="tab" data-tab="reviews" aria-selected="false" aria-label="손님 후기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="lbl">손님 후기</span><span class="dot" data-badge="reviews"></span></button>
+      <button class="nav" role="tab" data-tab="settings" aria-selected="false" aria-label="가게 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9M3 9h18v11H3zM9 20v-6h6v6"/></svg><span class="lbl">가게 설정</span></button>
+    </nav>
+    <div class="foot">다른 가게의 혜택 · 순위는 보여 드리지 않아요. 우리 가게가 스스로 올릴 수 있는 지표만 모았어요.<br><br>모든 숫자는 시연 값이에요.</div>
+  </aside>
+
+  <header class="top">
+    <div class="t"><span class="e" id="eyebrow">12월 18일 (금) · 오늘 영업</span><h1><span class="mob">더미매장 01</span><span class="pc" id="ptitle" style="display:inline">영업</span></h1></div>
+    <span class="live"><i></i><span class="num" id="clock">22:20</span> · LIVE</span>
+  </header>
+
+  <main class="main">
+    <!-- ===== 영업 ===== -->
+    <section class="view on" id="v-live" aria-label="영업">
+      <div class="lcol c1">
+        <div class="banner" role="status"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#080D1A" stroke-width="2.2" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c2.8 0 5 2 5 5"/></svg><span><b>혼잡 알림</b> · 성수카페거리가 붐벼요. 지금 보내면 30분간 먼저 보여요<span class="bx"> (서울시 실시간 도시데이터)</span></span></div>
+        <div class="card" id="sendCard">
+          <div class="hd"><h2>매칭요청 보내기</h2><span class="chip g">기준 안 혜택</span></div>
+          <div class="tchips" id="tables">
+            <button class="tchip" data-t="4인석" aria-pressed="true">4인석 ×1</button>
+            <button class="tchip" data-t="2인석 ×2" aria-pressed="true">2인석 ×2</button>
+            <button class="tchip" data-t="6인석" aria-pressed="false">6인석 ×1</button>
+          </div>
+          <div class="row"><span style="font-size:13.5px"><b>사이드메뉴 계란말이 · 10% 금액할인</b><br><span class="xs">4명 기준 8,000~16,000원 · 콜 자동 응답</span></span><button class="switch" role="switch" aria-checked="true" aria-label="콜 자동 응답" id="autoSw"><span></span></button></div>
+          <button class="cta" id="sendBtn">매칭요청 보내기 · 15분 유효</button>
+          <div class="row pc" style="flex-direction:column;gap:6px;align-items:stretch"><button class="ghost" id="send5">가상 매장 5곳 한 번에 보내기 (시연)</button><span class="xs" style="text-align:center">자리가 차면 자동 회수 · 추가 기능은 안 써도 손해 없어요</span></div>
+        </div>
+        <div class="card call" id="callCard">
+          <div class="ct"><b>콜 3명</b> <span class="chip cs num" id="callTimer">01:12</span><br><span class="muted">사이드메뉴 원함 · <span id="autoTxt">10% 할인으로 자동 응답 중</span></span></div>
+          <button class="ghost" id="matchCall">계란말이로 맞추기</button>
+        </div>
+        <div class="card strip-wrap pc" style="display:none" hidden-pc>
+          <div class="hd"><h2>오늘 우리 가게</h2><button class="link" data-go="stats">성과 ›</button></div>
+          <div class="strip" data-today></div>
+        </div>
+      </div>
+
+      <div class="lcol c2" style="flex:1 1 0;min-height:0">
+        <div class="card grow" id="queueCard">
+          <div class="hd"><h2>지금 오는 손님 <span class="chip n" id="qCount">1팀</span></h2>
+            <div class="pager" id="qPager"><button data-dir="-1" aria-label="이전">‹</button><span class="num" id="qPage">1/1</span><button data-dir="1" aria-label="다음">›</button></div></div>
+          <div class="fit" id="qFit"></div>
+        </div>
+      </div>
+
+      <div class="strip mo" id="today" data-today></div>
+
+      <div class="lcol c3 pc">
+        <div class="card">
+          <div class="hd"><h2>오늘 우리 가게</h2><button class="link" data-go="stats">성과 ›</button></div>
+          <div class="strip" data-today></div>
+        </div>
+        <div class="card grow">
+          <div class="hd"><h2>방금 들어온 후기</h2><button class="link" data-go="reviews">전체 ›</button></div>
+          <div class="fit" id="latestFit"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 우리 가게 성과 ===== -->
+    <section class="view" id="v-stats" aria-label="우리 가게 성과">
+      <div class="seg" id="period" role="group" aria-label="기간">
+        <button data-p="today" aria-pressed="false">오늘</button><button data-p="w" aria-pressed="true">최근 7일</button><button data-p="m" aria-pressed="false">최근 30일</button>
+      </div>
+      <div class="hero">
+        <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="13"/><circle cx="60" cy="60" r="50" fill="none" stroke="url(#rg)" stroke-width="13" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="6.3"/><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#222740"/><stop offset="1" stop-color="#C0C2CD"/></linearGradient></defs></svg><b class="num">98%</b></div>
+        <div class="ht">
+          <span class="lb">약속 이행률 · 최근 30일</span>
+          <span class="hh">약속을 잘 지키고 있어요</span>
+          <div class="subs"><div>자리 약속<b class="num">97%</b></div><div>혜택 약속<b class="num">99%</b></div></div>
+          <span class="tip">자리가 찼다면 도착 전에 홀드 취소를 눌러 주세요. 불이익 없이 이행률을 지켜요.</span>
+        </div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+
+      <div class="card grow" id="anaCard">
+        <div class="stabs" role="tablist">
+          <button role="tab" data-sp="funnel" aria-selected="true">전환</button>
+          <button role="tab" data-sp="hours" aria-selected="false">시간대</button>
+          <button role="tab" data-sp="perk" aria-selected="false">혜택·수수료</button>
+          <button role="tab" data-sp="origin" aria-selected="false">출발지</button>
+        </div>
+        <div class="panel on" data-p="funnel">
+          <div class="hd pc"><h2>매칭요청에서 착석까지</h2><span class="xs" id="fNote"></span></div>
+          <div class="funnel" id="funnel"></div>
+          <span class="note">노쇼 손님은 30분 이용 제한 · 가게 이행률에는 들어가지 않아요</span>
+        </div>
+        <div class="panel" data-p="hours">
+          <div class="hd"><h2 class="pc">시간대별 착석</h2><span class="chip cs" id="peak">피크 22시</span></div>
+          <div class="bars" id="bars"></div>
+          <span class="note">우리 가게 손님만 세었어요 · 피크 30분 전에 보내면 좋아요</span>
+        </div>
+        <div class="panel" data-p="perk">
+          <div class="hd pc"><h2>드린 혜택 · 수수료</h2><span class="xs">메뉴판 가격 기준</span></div>
+          <div class="list" id="perks"></div>
+        </div>
+        <div class="panel" data-p="origin">
+          <div class="list" id="origins"></div>
+          <span class="note">위치는 저장하지 않고 출발 명소 단위로만 모아요</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 손님 후기 ===== -->
+    <section class="view" id="v-reviews" aria-label="손님 후기">
+      <div class="rleft">
+        <div class="card">
+          <div class="rsum"><span class="big num">99%</span><span style="font-size:13px;line-height:1.4"><b>"받았어요"</b> · 최근 30일<br><span class="xs">받았어요 103 · 아직이에요 1 · 후기 41팀</span></span></div>
+          <div class="tagchips" id="tagChips"></div>
+          <div class="tagbars" id="tagBars"></div>
+        </div>
+        <div class="filters" id="rfilter" role="group" aria-label="후기 거르기">
+          <button data-f="all" aria-pressed="true">전체 <span id="cAll"></span></button>
+          <button data-f="noreply" aria-pressed="false">답글 필요 <span id="cNo"></span></button>
+          <button data-f="text" aria-pressed="false">한마디</button>
+          <button data-f="neg" aria-pressed="false">아쉬움 <span id="cNeg"></span></button>
+        </div>
+        <span class="note pc" style="display:flex">혜택을 받은 손님만 후기를 남겨요. 손님 정보는 출발지 · 인원만 보여요. 별점 대신 사실 태그로 받아요.</span>
+      </div>
+      <div class="card grow">
+        <div class="hd"><h2 id="rvTitle">전체 후기</h2><div class="pager" id="rPager"><button data-dir="-1" aria-label="이전">‹</button><span class="num" id="rPage">1/1</span><button data-dir="1" aria-label="다음">›</button></div></div>
+        <div class="fit" id="rvFit"></div>
+      </div>
+    </section>
+
+    <!-- ===== 가게 설정 ===== -->
+    <section class="view" id="v-settings" aria-label="가게 설정">
+      <div class="card">
+        <div class="hd"><h2>가게 정보</h2><span class="chip g">영업 중 확인</span></div>
+        <div class="kv"><span class="k">가게</span><span class="v">더미매장 01 · 일반음식점(주점)</span><span class="k">위치</span><span class="v">성동구 성수동2가</span><span class="k">사업자</span><span class="v">국세청 진위확인 완료</span></div>
+        <span class="note setnote">출처: 국세청 사업자등록 상태조회 · 서울시 일반음식점 인허가</span>
+      </div>
+      <div class="card">
+        <div class="hd"><h2>간단설정 4문항</h2><button class="link">수정</button></div>
+        <div class="tiles"><div class="tile"><span>최대 인원</span><b>8명</b></div><div class="tile"><span>내줄 자리</span><b>2·4·6인석</b></div><div class="tile"><span>1인 평균 결제액</span><b>40,000원</b></div><div class="tile"><span>22시 이후</span><b>30,000원쯤</b></div></div>
+        <span class="note setnote">평균 결제액은 혜택 범위 계산에만 써요 · 손님에게 안 보여요</span>
+      </div>
+      <div class="card">
+        <div class="hd"><h2>기준 혜택</h2><button class="link">수정</button></div>
+        <div class="kv"><span class="k">사이드메뉴</span><span class="v">계란말이 12,000원 <span class="chip g">기준 안</span></span><span class="k">음료수</span><span class="v">음료수 1병 <span class="chip g">기준 안</span></span><span class="k">금액할인</span><span class="v">10% <span class="chip n">상한 자동</span></span><span class="k">한마디</span><span class="v">"2층 단체석 비워 뒀어요"</span></div>
+        <span class="note setnote">4명 8,000~16,000원 · 22시 이후 6,000~12,000원 · 모든 가게 같은 5~10% 기준</span>
+      </div>
+      <div class="card">
+        <div class="hd"><h2>알림</h2></div>
+        <div class="sw"><span><b>수락 소리 알림</b><span class="xs">수락하면 소리와 큰 카드로</span></span><button class="switch" role="switch" aria-checked="true" aria-label="수락 소리 알림"><span></span></button></div>
+        <div class="sw"><span><b>혼잡 알림</b><span class="xs">골목이 붐비면 바로</span></span><button class="switch" role="switch" aria-checked="true" aria-label="혼잡 알림"><span></span></button></div>
+        <div class="sw"><span><b>새 후기 알림</b><span class="xs">"아직이에요"는 항상 알려요</span></span><button class="switch" role="switch" aria-checked="false" aria-label="새 후기 알림"><span></span></button></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" role="tablist" aria-label="사장님 메뉴">
+    <button role="tab" data-tab="live" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h3l3-7 4 14 3-7h3"/></svg>영업<span class="dot" data-badge="live" hidden></span></button>
+    <button role="tab" data-tab="stats" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>성과</button>
+    <button role="tab" data-tab="reviews" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>후기<span class="dot" data-badge="reviews"></span></button>
+    <button role="tab" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9M3 9h18v11H3zM9 20v-6h6v6"/></svg>가게</button>
+  </nav>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sheet-bg" id="sheet" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const won=n=>n.toLocaleString('ko-KR')+'원';
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+
+/* ---------- 시연 데이터 ---------- */
+const P={
+  today:{label:'오늘',sent:6,acc:5,arr:4,seat:4,noshow:0,cancel:1,hours:[0,0,1,1,2,0,0,0],perks:[['사이드메뉴 · 계란말이',2,12000],['음료수 · 1병',1,5000],['금액할인 · 10%',1,14000]],origins:[['성수역',2],['서울숲',1],['뚝섬역',1]]},
+  w:{label:'최근 7일',sent:38,acc:29,arr:26,seat:25,noshow:2,cancel:2,hours:[1,2,4,6,7,3,2,0],perks:[['사이드메뉴 · 계란말이',11,12000],['음료수 · 1병',8,5000],['금액할인 · 10%',6,14500]],origins:[['성수역',11],['서울숲',6],['뚝섬역',5],['행사 QR',3]]},
+  m:{label:'최근 30일',sent:152,acc:118,arr:106,seat:104,noshow:7,cancel:7,hours:[4,9,15,22,27,14,9,4],perks:[['사이드메뉴 · 계란말이',46,12000],['음료수 · 1병',31,5000],['금액할인 · 10%',27,14200]],origins:[['성수역',44],['서울숲',25],['뚝섬역',21],['행사 QR',14]]}
+};
+const HOURS=['18','19','20','21','22','23','00','01'];
+const TAGS=[['혜택 그대로 받았어요',96],['바로 자리 안내',88],['사장님이 친절해요',71],['또 오고 싶어요',63],['음식이 맛있어요',52],['대기가 조금 있었어요',7,1]];
+const REVIEWS=[
+  {id:1,from:'성수역',size:4,when:'방금',perk:'계란말이',tags:['혜택 그대로 받았어요','바로 자리 안내'],text:'2층 자리 진짜 비워 두셨더라고요. 계란말이 두툼해요!',got:true,fresh:true},
+  {id:2,from:'서울숲',size:2,when:'23분 전',perk:'음료수',tags:['혜택 그대로 받았어요','사장님이 친절해요'],text:'',got:true,fresh:true},
+  {id:3,from:'행사 QR',size:3,when:'1시간 전',perk:'10% 할인',tags:['혜택 그대로 받았어요','또 오고 싶어요'],text:'가입 없이 바로 돼서 편했어요. 다음엔 단골 스탬프 모아 볼게요.',got:true,reply:'찾아 주셔서 감사해요! 다음엔 2층 창가 자리 비워 둘게요.'},
+  {id:4,from:'뚝섬역',size:4,when:'어제 23:40',perk:'계란말이',tags:['대기가 조금 있었어요'],text:'도착하고 5분 정도 기다렸어요. 그래도 혜택은 잘 받았습니다.',got:true,neg:true},
+  {id:5,from:'성수역',size:6,when:'어제 22:15',perk:'음료수',tags:['바로 자리 안내','음식이 맛있어요'],text:'6명인데 단체석 바로 앉았어요.',got:true,reply:'단체 손님 언제든 환영이에요 :)'},
+  {id:6,from:'서울숲',size:2,when:'12/15 21:30',perk:'계란말이',tags:['아직 못 받았어요'],text:'착석 확인은 됐는데 서비스가 안 나왔어요.',got:false,neg:true,dispute:true,reply:'주방 전달이 늦었어요. 바로 드렸는데 앱에는 늦게 눌렀네요. 죄송합니다.'},
+  {id:7,from:'성수역',size:3,when:'12/15 20:05',perk:'10% 할인',tags:['혜택 그대로 받았어요','사장님이 친절해요','또 오고 싶어요'],text:'',got:true},
+  {id:8,from:'행사 QR',size:4,when:'12/14 23:10',perk:'계란말이',tags:['혜택 그대로 받았어요','음식이 맛있어요'],text:'골목에 이런 데가 있는 줄 몰랐어요.',got:true}
+];
+let queue=[{id:1,size:2,table:'2인석',from:'서울숲',eta:8,perk:'음료수',code:'7310',st:'hold'}];
+const S={tab:'live',sent:false,left:900,next:1,period:'w',sp:'funnel',rf:'all',qp:0,rp:0};
+
+/* ---------- 유틸 ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200);}
+function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[0,.18].forEach((d,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=i?1320:880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,c.currentTime+d);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+d+.16);o.start(c.currentTime+d);o.stop(c.currentTime+d+.18);});}catch(e){}}
+/* 한 화면에 들어가는 만큼만 보여 주고 나머지는 쪽 넘김 */
+function paginate(box,items,html,page){
+  const starts=[0]; let i=0;
+  if(!items.length) return {starts,page:0};
+  while(i<items.length){
+    box.innerHTML=''; let c=0;
+    for(let j=i;j<items.length;j++){
+      box.insertAdjacentHTML('beforeend',html(items[j]));
+      if(box.scrollHeight>box.clientHeight+1 && c>0){box.lastElementChild.remove();break;}
+      c++;
+    }
+    i+=c; if(i<items.length) starts.push(i);
+  }
+  page=Math.max(0,Math.min(page,starts.length-1));
+  const end=page+1<starts.length?starts[page+1]:items.length;
+  box.innerHTML=items.slice(starts[page],end).map(html).join('');
+  return {starts,page};
+}
+function setPager(id,info){const el=$(id);el.querySelector('span').textContent=(info.page+1)+'/'+info.starts.length;const [a,b]=el.querySelectorAll('button');a.disabled=info.page<=0;b.disabled=info.page>=info.starts.length-1;el.style.visibility=info.starts.length>1?'visible':'hidden';}
+
+/* ---------- 탭 ---------- */
+const TITLES={live:['영업','12월 18일 (금) · 오늘 영업'],stats:['우리 가게 성과','더미매장 01 · 우리 가게만의 지표'],reviews:['손님 후기','더미매장 01 · 혜택 받은 손님의 이야기'],settings:['가게 설정','한 번만 해 두면 돼요']};
+function go(tab){
+  S.tab=tab;
+  $$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+tab));
+  $('#ptitle').textContent=TITLES[tab][0];
+  $('#eyebrow').textContent=window.innerWidth<900?(tab==='live'?TITLES.live[1]:TITLES[tab][0]):TITLES[tab][1];
+  if(tab==='reviews') REVIEWS.forEach(r=>r.fresh=false);
+  badges(); renderAll();
+  if(location.hash!=='#'+tab) history.replaceState(null,'','#'+tab);
+}
+$$('[data-tab]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));
+$$('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+function badges(){
+  const n=queue.filter(m=>m.st==='new'||m.st==='arr').length;
+  $$('[data-badge="live"]').forEach(d=>{d.hidden=!n;d.textContent=n;});
+  const r=REVIEWS.filter(x=>x.fresh).length;
+  $$('[data-badge="reviews"]').forEach(d=>{d.hidden=!r;d.textContent=r;});
+}
+
+/* ---------- 영업 ---------- */
+const chosen=()=>$$('.tchip[aria-pressed="true"]').map(b=>b.dataset.t);
+function ctaText(){const b=$('#sendBtn');
+  if(S.sent){const m=String(Math.floor(S.left/60)).padStart(2,'0'),s=String(S.left%60).padStart(2,'0');b.textContent='보냈어요 · '+m+':'+s+' 남음';b.classList.add('done');b.disabled=true;return;}
+  b.classList.remove('done');b.disabled=!chosen().length;b.textContent=chosen().length?'매칭요청 보내기 · 15분 유효':'테이블을 골라 주세요';}
+$$('.tchip').forEach(b=>b.addEventListener('click',()=>{if(S.sent)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');ctaText();}));
+$$('.switch').forEach(s=>s.addEventListener('click',()=>{const on=s.getAttribute('aria-checked')!=='true';s.setAttribute('aria-checked',on);if(s.id==='autoSw'&&$('#autoTxt'))$('#autoTxt').textContent=on?'10% 할인으로 자동 응답 중':'자동 응답 꺼짐';}));
+function send(five){
+  if(!chosen().length||S.sent) return;
+  const offered=chosen().map(tKey);
+  S.sent=true;S.left=900;P.today.sent++;renderToday();ctaText();
+  toast(five?'가상 매장 5곳 매칭요청을 보냈어요':'매칭요청을 보냈어요 · 도보 10분 안 손님에게');
+  setTimeout(()=>{
+    if(!S.sent) return;
+    /* 보낸 테이블 중 아직 빈 곳 하나를 손님이 수락 (시연) */
+    const open=offered.filter(t=>freeOf(t)>0);
+    if(!open.length){resetSend();toast('고른 테이블에 이미 손님이 오고 있어서 새 수락은 없어요');return;}
+    const table=rnd(open),size=rnd(SIZE[table]);
+    queue.unshift({id:++S.next,size,table,from:rnd(['성수역','서울숲','뚝섬역','행사 QR']),eta:3+Math.floor(Math.random()*7),perk:rnd(['계란말이','음료수','10% 할인']),code:newCode(),st:'new'});
+    S.qp=0;beep();badges();renderQueue();P.today.acc++;renderToday();resetSend();
+    toast(size+'명이 '+table+'을 수락했어요!');
+  },3000);
+}
+/* 테이블별 개수와 받을 수 있는 인원 */
+const CAP={'2인석':2,'4인석':1,'6인석':1}, SIZE={'2인석':[2],'4인석':[3,4],'6인석':[5,6]};
+const tKey=t=>t.split(' ')[0];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const freeOf=t=>CAP[t]-queue.filter(m=>m.st!=='done'&&m.table===t).length;
+function newCode(){let c;do{c=String(1000+Math.floor(Math.random()*9000));}while(queue.some(m=>m.code===c));return c;}
+/* 손님이 수락하거나 15분이 끝나면 버튼을 처음 상태로 되돌림 (테이블 버튼은 그대로) */
+function resetSend(){
+  if(!S.sent) return;
+  S.sent=false;S.left=900;
+  ctaText();
+}
+$('#sendBtn').addEventListener('click',()=>send(false));
+$('#send5').addEventListener('click',()=>send(true));
+/* 콜에 맞춰 보내면 안내만 띄우고 카드는 잠깐 뒤 사라짐 */
+$('#matchCall').addEventListener('click',e=>{const b=e.currentTarget,card=$('#callCard');
+  b.textContent='맞춰 보냈어요 ✓';b.disabled=true;$('#callTimer').dataset.over='1';
+  toast('콜에 응답했어요 · 계란말이로 맞춰 보냈어요');
+  card.style.transition='opacity .4s';setTimeout(()=>{card.style.opacity='0';setTimeout(()=>{card.hidden=true;},400);},1200);});
+const ORDER={arr:0,new:1,hold:2};
+function mHtml(m){
+  if(m.st==='arr') return `<div class="m arr"><div class="row"><span class="big">${m.size}명 도착했어요</span><span class="chip c">도착 인증</span></div>
+    <div class="row"><span class="muted" style="font-size:12.5px">${m.table} · ${m.from} 출발<br>드릴 혜택 <span class="perk">${m.perk}</span></span><span class="code num">${m.code}</span></div>
+    <button class="cta" data-seat="${m.id}">착석 확인 · 혜택 드림</button>
+    <span class="xs hint">10분 응답이 없으면 자동 확정 · 손님 이의 신청 가능</span></div>`;
+  const nw=m.st==='new';
+  return `<div class="m ${nw?'new':''}"><div class="row"><span class="big">${nw?m.size+'명이 수락했어요!':'자리 홀드 · '+m.size+'명'}</span><span class="chip ${nw?'c':'cs'}">매칭중</span></div>
+    <span class="muted" style="font-size:12.5px">${m.from} 출발 · <b data-eta="${m.id}">${etaText(m)}</b> · ${m.table} · 코드 ${m.code}</span>
+    <span style="font-size:14px">고른 혜택 <span class="perk">${m.perk}</span></span>
+    <div class="acts"><button class="link" data-cancel="${m.id}">자리 찼어요 · 홀드 취소</button><button class="btn-s ${nw?'':'p'}" data-arrive="${m.id}">도착 처리 (시연)</button></div>
+    <span class="xs hint" ${nw?'style="color:#C9CBD5"':''}>홀드 취소는 사장님 · 손님 모두 불이익 없어요</span></div>`;
+}
+function renderQueue(){
+  const act=queue.filter(m=>m.st!=='done').sort((a,b)=>ORDER[a.st]-ORDER[b.st]);
+  $('#qCount').textContent=act.length+'팀';
+  const box=$('#qFit');
+  if(!act.length){box.innerHTML='<div class="empty">지금 오는 손님이 없어요<br>매칭요청을 보내면 여기에 바로 떠요</div>';setPager('#qPager',{starts:[0],page:0});return;}
+  const info=paginate(box,act,mHtml,S.qp); S.qp=info.page; setPager('#qPager',info);
+  if(box.clientHeight-box.scrollHeight>=0){box.insertAdjacentHTML('beforeend','<div class="empty tail">매칭요청을 보내면 수락한 손님이<br>여기에 소리와 함께 바로 떠요</div>');const t=box.lastElementChild;if(box.scrollHeight>box.clientHeight+1||t.offsetHeight<70)t.remove();}
+}
+$('#qFit').addEventListener('click',e=>{
+  const t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.arrive){queue.find(x=>x.id==t.dataset.arrive).st='arr';S.qp=0;beep();}
+  else if(t.dataset.cancel){queue=queue.filter(x=>x.id!=t.dataset.cancel);toast('홀드를 취소했어요 · 손님에게 바로 알렸어요');}
+  else if(t.dataset.seat){queue.find(x=>x.id==t.dataset.seat).st='done';P.today.seat++;P.today.arr++;toast('착석 확인 · 혜택 드렸어요 (실증 기간 수수료 0원)');renderToday();}
+  else return;
+  badges();renderQueue();
+});
+$('#qPager').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.qp+=+b.dataset.dir;renderQueue();});
+function renderToday(){
+  const p=P.today;
+  const h=[['보낸 요청',p.sent,'건'],['수락',p.acc,'팀'],['착석',p.seat,'팀'],['노쇼',p.noshow,'팀']].map(([l,v,u])=>`<div class="st"><span>${l}</span><b class="num">${v}<small>${u}</small></b></div>`).join('');
+  $$('[data-today]').forEach(el=>el.innerHTML=h);
+}
+function renderLatest(){
+  const box=$('#latestFit'); if(!box.offsetParent) return;
+  paginate(box,REVIEWS,r=>rvHtml(r,true),0);
+}
+setInterval(()=>{
+  if(S.sent){if(S.left>0){S.left--;ctaText();}else{resetSend(false);toast('15분이 지나 요청이 끝났어요 · 다시 보낼 수 있어요');}}
+  const ct=$('#callTimer');
+  if(!ct.dataset.over){let [mm,ss]=ct.textContent.split(':').map(Number);let t=mm*60+ss;
+    if(t>0){t--;ct.textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');}
+    if(t<=0) endCall();}
+  tickEta();
+},1000);
+/* 콜 시간이 끝나면 카드를 끝난 상태로 바꾸고 버튼을 막음 */
+function endCall(){
+  const ct=$('#callTimer'),btn=$('#matchCall'),card=$('#callCard');
+  ct.dataset.over='1';ct.textContent='끝남';card.classList.add('over');
+  if(!btn.disabled){btn.disabled=true;btn.textContent='시간이 끝났어요';}
+  $('#callCard .muted').textContent=btn.textContent.includes('맞춰')?'콜 시간이 끝났어요 · 맞춘 혜택으로 응답했어요':'콜 시간이 끝났어요 · 다른 가게로 넘어갔어요';
+}
+/* 오는 손님: 도착까지 남은 시간을 줄이고, 도착 시간 + 5분이 지나면 노쇼 처리 */
+const GRACE=5*60e3;
+function etaText(m){
+  if(!m.due) m.due=Date.now()+m.eta*60e3;
+  const s=Math.ceil((m.due-Date.now())/1000);
+  if(s>60) return Math.ceil(s/60)+'분 후 도착';
+  if(s>0) return s+'초 후 도착';
+  const w=Math.max(0,Math.ceil((m.due+GRACE-Date.now())/1000));
+  return '도착 시간 지남 · '+String(Math.floor(w/60)).padStart(2,'0')+':'+String(w%60).padStart(2,'0')+' 뒤 노쇼';
+}
+function tickEta(){
+  const late=queue.filter(m=>(m.st==='new'||m.st==='hold')&&m.due&&Date.now()>m.due+GRACE);
+  if(late.length){
+    queue=queue.filter(m=>!late.includes(m));P.today.noshow+=late.length;renderToday();badges();renderQueue();
+    toast(late.map(m=>m.size+'명('+m.table+')').join(', ')+' 노쇼 처리했어요 · 자리를 다시 열었어요');
+  }
+  queue.forEach(m=>{const el=document.querySelector('[data-eta="'+m.id+'"]');if(el)el.textContent=etaText(m);});
+}
+
+/* ---------- 성과 ---------- */
+function renderStats(){
+  const p=P[S.period];
+  $('#kpis').innerHTML=[['보낸 매칭요청',p.sent,'건','15분 유효'],['손님 수락',p.acc,'팀','수락률 '+pct(p.acc,p.sent)+'%'],['착석 · 혜택 드림',p.seat,'팀','전환 '+pct(p.seat,p.sent)+'%'],['노쇼',p.noshow,'팀','만석 취소 '+p.cancel+'팀']]
+    .map(([l,v,u,s])=>`<div class="kpi"><span class="l">${l}</span><span class="v num">${v}<small>${u}</small></span><span class="s">${s}</span></div>`).join('');
+  $('#funnel').innerHTML=[['매칭요청',p.sent],['수락',p.acc],['도착 인증',p.arr],['착석',p.seat]].map(([l,v])=>`<div class="fs"><span>${l}</span><div class="fbar"><i style="width:${pct(v,p.sent)}%"></i></div><span class="n num">${v} <small>${pct(v,p.sent)}%</small></span></div>`).join('');
+  $('#fNote').textContent=p.label;
+  const mx=Math.max(...p.hours,1),pk=p.hours.indexOf(Math.max(...p.hours));
+  $('#bars').innerHTML=p.hours.map((v,i)=>`<div class="b ${i===pk?'pk':''}"><i style="height:${Math.max(v/mx*100,3)}%">${v?`<em>${v}</em>`:''}</i><span>${HOURS[i]}</span></div>`).join('');
+  $('#peak').textContent='피크 '+HOURS[pk]+'시';
+  let cost=0;
+  $('#perks').innerHTML=p.perks.map(([n,c,pr])=>{cost+=Math.round(c*pr*.33/100)*100;return `<div class="li"><span>${n}</span><span class="num"><b>${c}</b>팀 <span class="xs">· ${won(c*pr)}</span></span></div>`;}).join('')
+    +`<div class="li"><span>예상 원가 부담</span><b class="num">약 ${won(cost)}</b></div><div class="li"><span>수수료 <span class="xs">착석 팀만 1,000원</span></span><span><s class="xs num">${won(p.seat*1000)}</s> <b>0원</b> <span class="chip g">실증</span></span></div>`;
+  const ot=p.origins.reduce((a,b)=>a+b[1],0);
+  $('#origins').innerHTML=p.origins.map(([n,c])=>`<div class="li"><span style="width:64px">${n}</span><span class="meter"><i style="width:${pct(c,ot)}%;background:var(--coral)"></i></span><b class="num" style="width:40px;text-align:right">${pct(c,ot)}%</b></div>`).join('');
+}
+$$('#period button').forEach(b=>b.addEventListener('click',()=>{$$('#period button').forEach(x=>x.setAttribute('aria-pressed',x===b));S.period=b.dataset.p;renderStats();}));
+$$('.stabs button').forEach(b=>b.addEventListener('click',()=>{S.sp=b.dataset.sp;$$('.stabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('#anaCard .panel').forEach(p=>p.classList.toggle('on',p.dataset.p===S.sp));}));
+
+/* ---------- 후기 ---------- */
+function rvHtml(r,mini){
+  const tags=r.tags.map(t=>`<span class="tag ${(t.includes('대기')||t.includes('아직'))?'neg':''}">${t}</span>`).join('');
+  const ft=mini?'':`<div class="ft">${r.dispute?'<span class="dsp">⚑ 이의 신청 · 운영팀 확인 중</span>':r.reply?`<span class="rp"><b>답글</b> ${r.reply}</span>`:'<span class="rp">아직 답글이 없어요</span>'}<button class="link" data-open="${r.id}">${r.reply?'보기':'답글 달기'}</button></div>`;
+  return `<article class="rv"><div class="rh"><div class="who"><span class="av">${r.size}명</span><span><b>${r.from} 출발 손님</b><span>${r.when} · ${r.perk}</span></span></div><span class="chip ${r.got?'g':'a'}">${r.got?'받았어요':'아직이에요'}</span></div>
+    <div class="tags">${tags}</div>${r.text?`<p>${r.text}</p>`:mini?'':'<p class="xs">태그만 남겼어요</p>'}${ft}</article>`;
+}
+function filtered(){
+  if(S.rf==='noreply') return REVIEWS.filter(r=>!r.reply);
+  if(S.rf==='text') return REVIEWS.filter(r=>r.text);
+  if(S.rf==='neg') return REVIEWS.filter(r=>r.neg||!r.got);
+  return REVIEWS;
+}
+function renderReviews(){
+  $('#cAll').textContent=REVIEWS.length;$('#cNo').textContent=REVIEWS.filter(r=>!r.reply).length;$('#cNeg').textContent=REVIEWS.filter(r=>r.neg||!r.got).length;
+  $('#tagChips').innerHTML=TAGS.slice(0,4).map(([n,v])=>`<span>${n}<b>${v}%</b></span>`).join('');
+  $('#tagBars').innerHTML=TAGS.map(([n,v,neg])=>`<div class="tb ${neg?'neg':''}"><span>${n}</span><span class="meter"><i style="width:${v}%"></i></span><b class="num" style="text-align:right">${v}%</b></div>`).join('');
+  $('#rvTitle').textContent={all:'전체 후기',noreply:'답글이 필요한 후기',text:'한마디 남긴 후기',neg:'아쉬운 점 · 아직이에요'}[S.rf];
+  const box=$('#rvFit'); if(!box.offsetParent) return;
+  const list=filtered();
+  if(!list.length){box.innerHTML='<div class="empty">해당하는 후기가 없어요</div>';setPager('#rPager',{starts:[0],page:0});return;}
+  const info=paginate(box,list,r=>rvHtml(r),S.rp);S.rp=info.page;setPager('#rPager',info);
+}
+$$('#rfilter button').forEach(b=>b.addEventListener('click',()=>{$$('#rfilter button').forEach(x=>x.setAttribute('aria-pressed',x===b));S.rf=b.dataset.f;S.rp=0;renderReviews();}));
+$('#rPager').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.rp+=+b.dataset.dir;renderReviews();});
+$('#rvFit').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b) openSheet(+b.dataset.open);});
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function openSheet(id){
+  const r=REVIEWS.find(x=>x.id===id), sh=$('#sheet');
+  sh.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="후기 답글">
+    <div class="row"><b style="font-size:16px">${r.from} 출발 손님 · ${r.size}명</b><span class="chip ${r.got?'g':'a'}">${r.got?'받았어요':'아직이에요'}</span></div>
+    <div class="full">${r.tags.join(' · ')}${r.text?'<br>'+r.text:''}${r.dispute?'<br><b style="color:var(--amber)">이의 신청 · 운영팀 확인 중</b> · 실증 기간에는 기록만 해요':''}</div>
+    ${r.reply?`<div class="full" style="border-left:3px solid var(--coral)"><b>사장님 답글</b><br>${esc(r.reply)}</div><div class="btns"><button data-x>닫기</button></div>`
+    :`<textarea id="rt" placeholder="손님께 한마디 남겨 주세요 (다른 가게 언급 · 혜택 약속은 안 돼요)"></textarea><div class="btns"><button data-x>취소</button><button class="p" data-save>답글 등록</button></div>`}</div>`;
+  sh.hidden=false;
+  sh.onclick=e=>{if(e.target===sh||e.target.closest('[data-x]')){sh.hidden=true;return;}
+    if(e.target.closest('[data-save]')){const v=$('#rt').value.trim();if(!v){$('#rt').focus();return;}r.reply=v;sh.hidden=true;renderReviews();toast('답글을 달았어요');}};
+  const t=$('#rt'); t&&t.focus();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#sheet').hidden=true;});
+
+/* ---------- 시작 ---------- */
+function renderAll(){renderQueue();renderLatest();renderReviews();}
+let rz; window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>go(S.tab),120);});
+window.addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TITLES[t]&&t!==S.tab)go(t);});
+renderToday(); renderStats(); ctaText();
+const h=location.hash.slice(1);
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>go(TITLES[h]?h:'live'));
+go(TITLES[h]?h:'live');
+}
+</script>
+</body>
+</html>
