@@ -1,0 +1,8 @@
+@@ -756,3 +756,7 @@
+ .jv-in button:disabled{background:#C9C9CF}
+ .jv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+ .jv-chips button{border:1px solid #E5C84A;background:#FFF8DA;color:#3a2f00;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600}
++/* 매칭요청 창 혜택 고르기: 고른 줄도 글자가 테두리에 붙지 않게, 아무것도 안 골랐을 때 안내 */
++.dialog .select-row{padding:15px 12px;border-radius:12px}
++.dialog .select-row.selected{background:#fff6d1;border-bottom-color:transparent}
++.dialog .pick-hint{margin:10px 0 -4px;font-size:13px;color:#8a8a8a}

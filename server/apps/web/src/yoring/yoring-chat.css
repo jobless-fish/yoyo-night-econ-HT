@@ -1,0 +1,51 @@
+.yoring { --yr-orange:#FF7A45; --yr-deep:#E8452C; --yr-navy:#1F2430; --yr-cream:#FFF4EC; --yr-glow:#FFD36B;
+  position:fixed; right:20px; bottom:20px; z-index:2147483000; font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif; color:var(--yr-navy); }
+.yoring *, .yoring *::before, .yoring *::after { box-sizing:border-box; }
+.yoring-launcher { position:relative; width:64px; height:64px; padding:0; border:0; border-radius:50%; cursor:pointer;
+  background:radial-gradient(circle at 50% 40%, #fff 0%, var(--yr-cream) 70%); box-shadow:0 6px 20px rgba(31,36,48,.22), 0 0 0 3px var(--yr-orange) inset;
+  transition:transform .18s ease; animation:yoring-bob 3.2s ease-in-out infinite; }
+.yoring-launcher:hover { transform:scale(1.06); }
+.yoring-launcher:focus-visible { outline:3px solid var(--yr-glow); outline-offset:3px; }
+.yoring-launcher-face { width:56px; height:56px; margin-top:2px; }
+.yoring-badge { position:absolute; top:2px; right:2px; width:14px; height:14px; border-radius:50%; background:var(--yr-deep); border:2px solid #fff; display:none; }
+.yoring.has-unread .yoring-badge { display:block; }
+.yoring.is-open .yoring-launcher { animation:none; }
+@keyframes yoring-bob { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-4px) } }
+
+.yoring-panel { position:absolute; right:0; bottom:78px; width:min(360px, calc(100vw - 32px)); height:min(540px, calc(100vh - 120px));
+  display:flex; flex-direction:column; background:#fff; border-radius:20px; overflow:hidden; box-shadow:0 18px 48px rgba(31,36,48,.28);
+  opacity:0; transform:translateY(12px) scale(.97); transform-origin:bottom right; pointer-events:none; transition:opacity .18s ease, transform .18s ease; }
+.yoring.is-open .yoring-panel { opacity:1; transform:none; pointer-events:auto; }
+.yoring-header { display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(135deg, var(--yr-orange), var(--yr-deep)); color:#fff; }
+.yoring-header-face { width:44px; height:44px; border-radius:50%; background:var(--yr-cream); }
+.yoring-titles { display:flex; flex-direction:column; flex:1; line-height:1.25; }
+.yoring-titles strong { font-size:16px; }
+.yoring-titles span { font-size:12px; opacity:.85; }
+.yoring-close { width:32px; height:32px; border:0; border-radius:50%; background:rgba(255,255,255,.2); color:#fff; font-size:20px; line-height:1; cursor:pointer; }
+
+.yoring-log { flex:1; overflow-y:auto; padding:14px 12px; background:var(--yr-cream); display:flex; flex-direction:column; gap:10px; }
+.yoring-row { display:flex; align-items:flex-end; gap:6px; max-width:100%; }
+.yoring-user { justify-content:flex-end; }
+.yoring-avatar { width:34px; height:34px; flex:none; border-radius:50%; background:#fff; }
+.yoring-bubble { margin:0; padding:9px 12px; border-radius:16px; font-size:14px; line-height:1.45; max-width:78%; white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere; }
+.yoring-assistant .yoring-bubble { background:#fff; border-bottom-left-radius:4px; box-shadow:0 1px 2px rgba(31,36,48,.08); }
+.yoring-user .yoring-bubble { background:var(--yr-orange); color:#fff; border-bottom-right-radius:4px; }
+.is-typing .yoring-bubble { display:flex; gap:4px; padding:12px 14px; }
+.is-typing i { width:6px; height:6px; border-radius:50%; background:var(--yr-orange); animation:yoring-dot 1s infinite ease-in-out; }
+.is-typing i:nth-child(2) { animation-delay:.15s } .is-typing i:nth-child(3) { animation-delay:.3s }
+@keyframes yoring-dot { 0%,80%,100% { opacity:.3; transform:translateY(0) } 40% { opacity:1; transform:translateY(-3px) } }
+
+.yoring-chips { display:flex; flex-wrap:wrap; gap:6px; padding:8px 12px 0; background:var(--yr-cream); }
+.yoring-chips[hidden] { display:none; }
+.yoring-chip { border:1px solid var(--yr-orange); background:#fff; color:var(--yr-deep); border-radius:999px; padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; }
+.yoring-form { display:flex; gap:8px; padding:10px 12px; background:var(--yr-cream); border-top:1px solid rgba(31,36,48,.06); }
+.yoring-input { flex:1; min-width:0; border:1px solid rgba(31,36,48,.15); border-radius:999px; padding:10px 14px; font:inherit; font-size:15px; background:#fff; color:var(--yr-navy); }
+.yoring-input:focus { outline:2px solid var(--yr-orange); outline-offset:0; }
+.yoring-send { border:0; border-radius:999px; padding:0 16px; background:var(--yr-navy); color:#fff; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+.yoring-send:disabled { opacity:.5; cursor:default; }
+
+@media (max-width:480px) {
+  .yoring { right:14px; bottom:14px; }
+  .yoring-panel { position:fixed; left:8px; right:8px; bottom:90px; width:auto; height:min(70vh, 560px); }
+}
+@media (prefers-reduced-motion:reduce) { .yoring-launcher, .is-typing i { animation:none; } .yoring-panel { transition:none; } }

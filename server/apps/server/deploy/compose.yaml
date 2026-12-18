@@ -1,0 +1,87 @@
+# 요요 심사용 배포 — EC2 한 대에서 Caddy(HTTPS·WSS) → app(웹·REST·WS) → Postgres.
+# 저장소 루트에서:  docker compose -f apps/server/deploy/compose.yaml --env-file apps/server/deploy/.env up -d --build
+# 시드 초기화:     docker compose -f apps/server/deploy/compose.yaml --env-file apps/server/deploy/.env down -v && (위 명령)
+name: yoyo
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: yoyo
+      POSTGRES_USER: yoyo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../../../db:/yoyo-db:ro
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yoyo -d yoyo"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: ../../..
+      dockerfile: apps/server/deploy/Dockerfile
+      args:
+        VITE_KAKAO_MAP_JS_KEY: ${VITE_KAKAO_MAP_JS_KEY:-}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      YOYO_PUBLIC_DEMO: "1"
+      PUBLIC_ORIGIN: https://${YOYO_DOMAIN:?set YOYO_DOMAIN}
+      YOYO_SESSION_KEY: ${YOYO_SESSION_KEY:?set YOYO_SESSION_KEY}
+      DATABASE_URL: postgres://yoyo:${POSTGRES_PASSWORD}@db:5432/yoyo
+      SEOUL_OPEN_DATA_KEY: ${SEOUL_OPEN_DATA_KEY:-}
+      SEOUL_CITYDATA_BASE_URL: ${SEOUL_CITYDATA_BASE_URL:-}
+      MOIS_RESTAURANT_API_KEY: ${MOIS_RESTAURANT_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      YORING_MODEL: ${YORING_MODEL:-}
+      # 시연 가게 121곳 + 시연 매칭요청 봇 (legacy/demo-stores.json). 끄려면 .env에 YOYO_DEMO_STORES=off
+      YOYO_DEMO_STORES: ${YOYO_DEMO_STORES:-on}
+      NTS_BUSINESS_STATUS_API_KEY: ${NTS_BUSINESS_STATUS_API_KEY:-}
+
+  # yoyo-vercel-app 브랜치 화면을 v.<도메인>에서 함께 서빙 (main 흐름과 분리된 별도 오리진).
+  # VAPP_SRC = 그 브랜치를 풀어 둔 폴더 (기본 저장소의 web/, 이 파일 기준 상대 경로).
+  vapp:
+    build:
+      context: ./vapp
+      additional_contexts:
+        src: ${VAPP_SRC:-../../../../web}
+      args:
+        VITE_TMAP_KEY: ${VITE_TMAP_KEY:-}
+        # main 앱과 같은 카카오 키(VITE_KAKAO_MAP_JS_KEY)를 같이 쓴다
+        VITE_KAKAO_MAP_KEY: ${VITE_KAKAO_MAP_KEY:-${VITE_KAKAO_MAP_JS_KEY:-}}
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      # /api(자리콜 API)는 Lambda 대신 같은 EC2의 main 서버(Postgres)로 보낸다. /api/open/*은 vapp이 직접 처리.
+      VAPP_API_UPSTREAM: http://app:3000
+      SEOUL_API_KEY: ${SEOUL_API_KEY:-${SEOUL_OPEN_DATA_KEY:-}}
+      DATA_GO_KR_KEY: ${DATA_GO_KR_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app, vapp]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      YOYO_DOMAIN: ${YOYO_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

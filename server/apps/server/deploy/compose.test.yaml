@@ -1,0 +1,41 @@
+# 자비스 시험용(t. 주소). 실제 app·vapp 은 건드리지 않는다. 끄기: docker compose ... -f compose.test.yaml rm -sf app-test vapp-test
+services:
+  app-test:
+    build:
+      context: ../../../../yoyo-test
+      dockerfile: apps/server/deploy/Dockerfile
+      args:
+        VITE_KAKAO_MAP_JS_KEY: ${VITE_KAKAO_MAP_JS_KEY:-}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      YOYO_PUBLIC_DEMO: "1"
+      PUBLIC_ORIGIN: https://t.${YOYO_DOMAIN}
+      YOYO_SESSION_KEY: ${YOYO_SESSION_KEY}
+      DATABASE_URL: postgres://yoyo:${POSTGRES_PASSWORD}@db:5432/yoyo
+      SEOUL_OPEN_DATA_KEY: ${SEOUL_OPEN_DATA_KEY:-}
+      SEOUL_CITYDATA_BASE_URL: ${SEOUL_CITYDATA_BASE_URL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      YORING_MODEL: ${YORING_MODEL:-}
+      YOYO_DEMO_STORES: "off"
+      JARVIS_BACKEND: ollama
+      JARVIS_MODEL: jarvis-chat:latest
+      JARVIS_OLLAMA_URL: http://172.18.0.1:11435
+  vapp-test:
+    build:
+      context: ./vapp
+      additional_contexts:
+        src: ../../../../yoyo-v-test
+      args:
+        VITE_TMAP_KEY: ${VITE_TMAP_KEY:-}
+        VITE_KAKAO_MAP_KEY: ${VITE_KAKAO_MAP_KEY:-${VITE_KAKAO_MAP_JS_KEY:-}}
+    restart: unless-stopped
+    depends_on: [app-test]
+    environment:
+      VAPP_API_UPSTREAM: http://app-test:3000
+      SEOUL_API_KEY: ${SEOUL_API_KEY:-${SEOUL_OPEN_DATA_KEY:-}}
+      DATA_GO_KR_KEY: ${DATA_GO_KR_KEY:-}

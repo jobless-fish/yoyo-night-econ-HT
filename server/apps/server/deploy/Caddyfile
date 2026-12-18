@@ -1,0 +1,17 @@
+# 같은 HTTPS 오리진에서 웹·REST·WSS. Caddy가 인증서를 자동 발급하고 WebSocket 업그레이드도 그대로 넘긴다.
+{$YOYO_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}
+
+# yoyo-vercel-app 화면 (별도 오리진이라 main의 /api와 안 겹친다)
+v.{$YOYO_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy vapp:3001
+}
+
+# 자비스 시험용 손님 앱 (실제 v. 와 따로)
+t.{$YOYO_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy vapp-test:3001
+}
