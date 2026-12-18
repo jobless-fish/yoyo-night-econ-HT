@@ -172,7 +172,91 @@
 | `server/apps/server/deploy/` | `compose.yaml` · `Caddyfile` · Dockerfile · `vapp/` |
 | `media/` | 시연 영상과 화면 |
 
-## 9. 직접 실행하기
+## 9. 서버 · Docker · DB 구성
+
+EC2(서울 리전) 한 대에서 Docker Compose로 4개 컨테이너를 띄웁니다. 밖으로 열린 포트는 Caddy의 80 · 443뿐이고, 앱과 DB는 Docker 내부 네트워크에서만 통신합니다.
+
+| 컨테이너 | 이미지 · 빌드 | 하는 일 |
+| --- | --- | --- |
+| `caddy` | `caddy:2-alpine` | HTTPS 인증서 자동 발급 · 갱신, 도메인별로 `app` · `vapp`에 전달, gzip · zstd 압축 |
+| `vapp` | [`deploy/vapp/Dockerfile`](server/apps/server/deploy/vapp/Dockerfile) (`web/` 빌드) | 손님 웹 · `owner.html` · `admin.html` 정적 서빙, `/api/open/*` 공공데이터 프록시, 나머지 `/api`는 `app`으로 |
+| `app` | [`deploy/Dockerfile`](server/apps/server/deploy/Dockerfile) (Node 24) | 매칭요청 · 콜 · 도착 인증 · 착석 REST API, WebSocket, 시연 매장 봇 |
+| `db` | `postgres:17-alpine` | 데이터 저장 (볼륨 `pgdata`), 처음 뜰 때 [`initdb`](server/apps/server/deploy/initdb/10-yoyo.sh)가 마이그레이션 · 시드 실행 |
+
+| 파일 | 내용 |
+| --- | --- |
+| [`server/apps/server/deploy/compose.yaml`](server/apps/server/deploy/compose.yaml) | 4개 컨테이너 정의, 환경 변수, 헬스체크 |
+| [`server/apps/server/deploy/Caddyfile`](server/apps/server/deploy/Caddyfile) | 도메인 · 리버스 프록시 설정 |
+| [`server/apps/server/deploy/.env.example`](server/apps/server/deploy/.env.example) | 필요한 환경 변수 목록 (값은 비어 있음) |
+| [`server/db/migrations/`](server/db/migrations) | 테이블을 만드는 SQL 0001~0004 |
+| [`server/db/seed.sql`](server/db/seed.sql) | 시연용 기본 데이터 |
+| [`server/db/schema-live.sql`](server/db/schema-live.sql) | 지금 실서버 DB의 스키마 그대로 (`pg_dump --schema-only`, 데이터 없음) |
+| [`server/apps/server/src/legacy/demo-stores.json`](server/apps/server/src/legacy/demo-stores.json) | 시연 가게 목록과 시연 매칭요청 봇 설정 |
+| [`server/apps/server/deploy/ops/`](server/apps/server/deploy/ops) | `watch-db.sh`(시연 영상의 DB 실시간 화면) · `backup-db.sh` · `restore-db.sh` |
+
+### DB 구조
+
+매칭 데이터는 `legacy_items` 한 테이블에 종류(`t`)별로 JSON으로 저장합니다. 만료 시각(`ttl`)이 지난 행은 읽을 때 자동으로 걸러집니다.
+
+| `t` | 키(`pk`) | 내용 |
+| --- | --- | --- |
+| `store` | `S#매장ID` | 매장 정보 · 테이블 · 기준 혜택 · 고정 QR 태그(`tagId`) |
+| `post` | `P#ID` | 사장님 매칭요청 · 자리(예: `4인×2 · 6인×1`) · 받을 수 있는 인원(`cap`) · 상태(open → taken / recalled / expired) |
+| `call` | `C#ID` | 손님 콜 · 매칭 · 진행 단계(moving → arrived → seated) · 4자리 코드 · 도착 토큰 |
+| `user` · `email` · `session` · `device` | `U#` · `E#` · `T#` · `D#` | 계정 · 로그인 세션 · 가입 없이 쓰는 기기 |
+
+그 밖에 `stores` · `store_tables` · `match_requests` · `matches` · `owner_registrations` · `benefit_presets` 테이블이 마이그레이션으로 만들어집니다.
+
+## 10. 예외 처리와 보안
+
+아래 내용은 모두 실제 코드 기준입니다. 서버 규칙은 [`jaricall.mjs`](server/apps/server/src/legacy/jaricall.mjs)에 있습니다.
+
+### 인증 · 권한
+
+- **비밀번호:** `scrypt`(무작위 salt)로 해시해 저장하고, 비교는 `timingSafeEqual`로 합니다. 8~72자만 받습니다.
+- **세션:** 로그인하면 무작위 48자 토큰을 주고, DB에는 토큰의 SHA-256 해시만 저장합니다. 30일 뒤 만료됩니다.
+- **가입 없이 쓰는 손님:** 기기 ID로 익명 계정을 만들어 같은 흐름을 씁니다. 이름 · 전화번호는 받지 않습니다.
+- **권한 확인:** 로그인이 없으면 401, 내 것이 아닌 콜 · 매장에 접근하면 403을 돌려줍니다. 사장님은 자기 매장에 온 콜에만 응답 · 착석 확인할 수 있고, 자기 매장의 매칭요청은 손님으로 고를 수 없습니다.
+- **성인 인증:** 술집 업종과 주류 혜택은 성인 인증한 손님에게만 보이고 고를 수 있습니다. 생년월일은 성인 여부 확인에만 쓰고 저장하지 않습니다.
+
+### 도착 인증 (부정 방지)
+
+도착은 세 가지를 모두 통과해야 인정됩니다.
+1. **내가 고른 자리:** 수락할 때 이 손님 앱에만 준 도착 토큰이 맞아야 합니다. 다른 기기에서는 인증할 수 없습니다.
+2. **가게 근처:** 위치를 보내면 가게에서 150m 안이어야 합니다.
+3. **가게 QR:** 매장마다 하나뿐인 고정 태그(`tagId`)가 맞아야 합니다. 다른 가게 QR을 찍으면 "이 가게의 QR이 아니에요"로 막습니다. QR이 안 되면 이 콜에만 발급된 4자리 코드로 대신합니다.
+
+### 남용 방지 · 공정성
+
+- **수락 횟수:** 손님은 하루 5번까지 수락할 수 있습니다(429).
+- **노쇼 · 늦은 취소:** 시간 초과나 무료 시간(1분)이 지난 취소는 30분 동안 새 요청을 막습니다(429).
+- **동시 수락:** 두 손님이 같은 자리를 동시에 누르면 조건부 갱신(`status`가 아직 open일 때만)으로 한 명만 성공하고, 나머지는 "방금 다른 손님이 골랐어요"(409)를 받습니다.
+- **인원:** 자리의 받을 수 있는 인원(테이블 크기 × 개수, 떨어진 테이블은 나눠 앉기를 켠 손님만 합계)을 넘는 일행은 수락할 수 없습니다.
+- **혜택 기준선:** 혜택은 예상 결제액 기준 3,000원~20,000원 범위와 10% 안에서만 보낼 수 있고, 주류 혜택과 합친 혜택(A + B)은 서버가 거절합니다.
+- **한 매장 한 요청:** 새 매칭요청을 보내면 같은 매장의 이전 열린 요청은 자동 회수됩니다.
+
+### 입력 검증
+
+- 모든 문자열은 길이를 잘라서(`str`), 숫자는 범위 안으로(`num`), 좌표는 서울 범위(위도 33~39, 경도 124~132)를 벗어나면 기본값으로 바꿔서 씁니다.
+- 요청 본문은 1MB를 넘으면 413으로 거절하고 연결을 닫습니다. JSON이 깨져 있으면 400을 돌려줍니다.
+- 매장 사진은 50KB 이하의 JPEG · PNG data URL만 받습니다.
+
+### 오류 처리
+
+- 서버는 예상한 오류를 모두 상태 코드와 한국어 안내 문구(`{ error }`)로 돌려줍니다: 400 잘못된 입력 · 401 로그인 필요 · 403 권한 없음 · 404 없음 · 409 이미 마감 · 이미 선택됨 · 410 만료 · 429 횟수 제한 · 413 너무 큼.
+- 예상하지 못한 오류는 서버 로그에만 자세히 남기고, 손님에게는 "서버 오류가 발생했어요"(500)만 보여 줍니다. 내부 정보는 응답에 넣지 않습니다.
+- 모든 API 응답에 `Cache-Control: no-store`와 `X-Content-Type-Options: nosniff`를 붙입니다.
+- **손님 화면:** 서버 연결이 끊기면 "다시 연결하는 중"을 띄우고 8초마다 다시 받아 옵니다. 지도 키가 없거나 지도가 안 뜨면 OpenStreetMap으로, 공공데이터를 못 받으면 "시연용 예시 값"이라고 밝히고 대신 보여 줍니다. QR이 안 찍히면 4자리 코드로 대신합니다.
+- **헬스체크:** `app` · `vapp` · `db`는 Docker 헬스체크로 상태를 확인하고, 문제가 생기면 `restart: unless-stopped`로 다시 뜹니다.
+
+### 비밀값 · 인프라
+
+- **HTTPS:** Caddy가 인증서를 자동으로 발급 · 갱신하고, 모든 접속은 HTTPS · WSS로만 받습니다.
+- **비밀값:** DB 비밀번호 · 세션 키 · 공공데이터 키는 서버의 `.env`에만 두고 저장소에는 `.env.example`(빈 값)만 올립니다. 카카오 지도 키처럼 브라우저에 실리는 키는 빌드할 때만 넣습니다.
+- **DB 노출 없음:** Postgres와 API 서버는 바깥 포트를 열지 않고 Docker 내부 네트워크에서만 접근합니다. 서버 접속은 SSH 키로만 합니다.
+- **개인정보:** 손님 위치는 앱을 연 동안 거리 계산과 도착 확인에만 쓰고, 대시보드에는 개별 손님 위치를 보여 주지 않습니다. 저장소에는 실제 DB 덤프나 계정 정보가 없습니다(스키마와 시연 데이터만).
+
+## 11. 직접 실행하기
 
 Docker가 있는 PC나 EC2에서:
 
@@ -192,7 +276,7 @@ cd web && npm ci && npm run dev
 - 키가 없어도 실행됩니다. 지도는 OpenStreetMap으로, 공공데이터는 시연용 예시 값으로 대신 보여 줍니다.
 - `.env` · 키 · 인증서는 저장소에 올리지 않습니다. `.env.example`만 있습니다.
 
-## 10. 팀 어진
+## 12. 팀 어진
 
 | 이름 | 역할 |
 | --- | --- |
@@ -202,7 +286,6 @@ cd web && npm ci && npm run dev
 | 류지예 | 디자인 · UX · 운영 대시보드 |
 | 이어진 | 기획 · PM |
 
-예전 작업 기록과 앱들은 [`backup/main-1219`](https://github.com/jobless-fish/yoyo-night-econ-HT/tree/backup/main-1219) 태그에 남아 있습니다.
 
 ---
 
