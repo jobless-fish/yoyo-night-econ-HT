@@ -162,6 +162,7 @@ async function boot() {
   for (const k of ['yoyo_token', 'yoyo_state_v1', 'jaricall_state_v1']) localStorage.removeItem(k);
   sessionStorage.removeItem('yoyo_owner_token');
   localStorage.setItem('yoyo_owner_token', token);
+  localStorage.setItem('yoyo_onboarded_v1', '1');   // 첫 실행 권한 안내는 건너뛴다 (QR로 다시 열 때 흐름을 가리지 않게)
 
   $('#guest').src = BASE + '?skipintro';
   $('#owner').src = BASE + 'owner.html';
