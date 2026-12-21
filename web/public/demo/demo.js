@@ -5,6 +5,8 @@ import DEMO_STORES from './server/demo-stores.js';
 import { createMemoryStore } from './server/memory-store.js';
 
 const $ = s => document.querySelector(s);
+// 로컬은 '/', GitHub Pages는 '/yoyo-night-econ-HT/'처럼 하위 경로에 올라간다.
+const BASE = location.pathname.replace(/demo\.html$/, '');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kst = ms => new Date(ms + 9 * 3600000).toISOString().slice(11, 19);
 
@@ -142,7 +144,7 @@ for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => {
 /* ---------- 시작 ---------- */
 async function boot() {
   if (!('serviceWorker' in navigator)) throw new Error('이 브라우저는 서비스워커를 쓸 수 없어요. 크롬 · 엣지 · 사파리 최신판으로 열어 주세요.');
-  await navigator.serviceWorker.register('/demo-sw.js', { scope: '/' });
+  await navigator.serviceWorker.register(BASE + 'demo-sw.js', { scope: BASE });
   await navigator.serviceWorker.ready;
   navigator.serviceWorker.startMessages();
 
@@ -161,9 +163,9 @@ async function boot() {
   sessionStorage.removeItem('yoyo_owner_token');
   localStorage.setItem('yoyo_owner_token', token);
 
-  $('#guest').src = '/?skipintro';
-  $('#owner').src = '/owner.html';
-  $('#admin').src = '/admin.html';
+  $('#guest').src = BASE + '?skipintro';
+  $('#owner').src = BASE + 'owner.html';
+  $('#admin').src = BASE + 'admin.html';
   fit();
   setInterval(paintWatch, 700); paintWatch();
   $('#boot').hidden = true;
@@ -171,7 +173,7 @@ async function boot() {
 
 $('#reset').onclick = () => location.reload();
 $('#bot').onclick = async () => { const n = await demoBotTick(); appLog(`(체험 페이지) 시연 가게 봇: 매칭요청 ${n}개`); };
-$('#qr').onclick = () => { $('#guest').contentWindow.location.href = '/?store=' + TAG; };
+$('#qr').onclick = () => { $('#guest').contentWindow.location.href = BASE + '?store=' + TAG; };
 const getToggle = document.createElement('label');
 getToggle.innerHTML = ' <input type="checkbox"> GET도 보기';
 getToggle.style.cssText = 'font:12px Pretendard,system-ui,sans-serif;color:#9FA8B6;margin-left:6px;cursor:pointer';

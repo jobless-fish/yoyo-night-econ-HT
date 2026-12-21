@@ -278,7 +278,9 @@ cd web && npm ci && npm run dev
 
 ### 흐름 체험 페이지 · 서버 없이 한 화면에서
 
-`npm run dev`를 켠 뒤 `http://localhost:5173/demo.html`을 엽니다. 정적 호스팅에 올린 경우에는 `/demo.html`입니다.
+바로 보기: https://jobless-fish.github.io/yoyo-night-econ-HT/demo.html (GitHub Pages, `gh-pages` 브랜치)
+
+로컬에서는 `npm run dev`를 켠 뒤 `http://localhost:5173/demo.html`을 엽니다. 하위 경로에 올려도 동작합니다.
 
 - 왼쪽부터 **손님 앱** · **사장님 화면**(운영 대시보드 탭) · **도커 콘솔**이 한 화면에 나옵니다. 두 앱 화면은 배포 화면 그대로입니다.
 - 앱이 보내는 `/api` 요청은 서비스워커(`web/public/demo-sw.js`)가 받아, 브라우저 안에서 도는 실서버 코드 `jaricall.mjs`로 넘깁니다. EC2 서버로는 요청이 가지 않습니다.
