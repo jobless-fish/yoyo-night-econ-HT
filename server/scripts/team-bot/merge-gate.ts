@@ -4,7 +4,7 @@
 //                  → 남은 후보를 Managed Agent 세션 하나가 심사 → "merge"면 디스코드 투표, "hold"면 PR에 할 일
 //   tally (10분)   투표 중인 PR(라벨 merge-vote)의 ✅ · ❌를 세서 전원 ✅면 병합, ❌ 하나 · 새 커밋 · 만료면 취소
 //
-// 상태는 봇이 만든 PR("[병합] A 박은서 · a-frontend → main") 본문 맨 끝의 <!-- merge-gate {...} --> 주석에 둡니다.
+// 상태는 봇이 만든 PR("[병합] A 프론트 담당 · a-frontend → main") 본문 맨 끝의 <!-- merge-gate {...} --> 주석에 둡니다.
 //
 // 필요한 환경 변수
 //   GITHUB_TOKEN              Actions 기본 토큰 (contents · pull-requests: write)

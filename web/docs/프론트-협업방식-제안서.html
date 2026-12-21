@@ -11,11 +11,11 @@ th,td{border:1px solid #d4d4d8;padding:5px 7px;vertical-align:top;text-align:lef
 code,pre{font-family:Consolas,monospace;font-size:8.8pt}pre{background:#f4f4f5;border:1px solid #e4e4e7;padding:7px 9px;margin:4px 0;white-space:pre-wrap;page-break-inside:avoid}
 </style></head><body>
 <h1>요요 앱 · 프론트와 같이 작업하는 방식 제안</h1>
-<p class="sub">팀 서정적길 · 2026.12.17 · 대상: 버셀 시연 앱(yoyo-golmok.vercel.app) 소스 · 제안: 박준범</p>
+<p class="sub">팀 서정적길 · 2026.12.17 · 대상: 버셀 시연 앱(yoyo-golmok.vercel.app) 소스 · 제안: 데이터 담당</p>
 
 <h2>1. 왜 바꾸나요</h2>
 <ul>
-<li>지금은 앱을 <b>두 곳에서 따로</b> 고치고 있어요. 박준범 컴퓨터 폴더(git 없음)와 GitHub 브랜치 <code>yoyo-vercel-app</code>.</li>
+<li>지금은 앱을 <b>두 곳에서 따로</b> 고치고 있어요. 데이터 담당 컴퓨터 폴더(git 없음)와 GitHub 브랜치 <code>yoyo-vercel-app</code>.</li>
 <li>이대로면 한쪽이 배포할 때 <b>다른 쪽이 고친 내용이 빠져요.</b> 오늘 넣은 '서울시 관측 시각' 표기도 아직 브랜치에 없어요.</li>
 <li>앱 화면 대부분이 파일 하나(<code>src/Prototype.tsx</code>, 약 1,500줄)에 들어 있어서, 둘이 동시에 고치면 <b>충돌이 나기 쉬워요.</b></li>
 </ul>
@@ -28,7 +28,7 @@ code,pre{font-family:Consolas,monospace;font-size:8.8pt}pre{background:#f4f4f5;b
 <table>
 <tr><th>누가</th><th>맡는 일</th></tr>
 <tr><td>프론트 담당</td><td>화면 · 디자인 · 문구 · 이동(뒤로가기 등). 주로 <code>src/prototype.css</code>, 화면 부분 JSX</td></tr>
-<tr><td>박준범</td><td>기능 · 규칙 · 데이터 연결(<code>api/open/*</code>, <code>src/rules.ts</code>, <code>src/live.ts</code>), <b>배포</b>, 키 관리</td></tr>
+<tr><td>데이터 담당</td><td>기능 · 규칙 · 데이터 연결(<code>api/open/*</code>, <code>src/rules.ts</code>, <code>src/live.ts</code>), <b>배포</b>, 키 관리</td></tr>
 </table>
 
 <h2>3. 처음 한 번만</h2>
@@ -51,7 +51,7 @@ npm run dev        # http://localhost:5173 에서 바로 확인</pre>
 
 <h2>5. 배포</h2>
 <ul>
-<li>배포는 <b>박준범 컴퓨터에서만</b> 해요 (서울시 · 공공데이터 · Gemini 키가 버셀 설정에만 있어서).</li>
+<li>배포는 <b>데이터 담당 컴퓨터에서만</b> 해요 (서울시 · 공공데이터 · Gemini 키가 버셀 설정에만 있어서).</li>
 <li>순서: <code>git pull</code> → 빌드 → 배포 → 배포 주소에서 바뀐 화면 확인 → 디스코드에 "배포했어요".</li>
 <li>프론트 담당은 배포가 필요하면 브랜치에 올린 뒤 "배포 부탁해요"라고 알려 주세요.</li>
 </ul>

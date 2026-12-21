@@ -16,7 +16,7 @@ import {
   type Member,
 } from "./gate.ts";
 
-const A: Member = { part: "A", name: "박은서", branch: "eunseo" };
+const A: Member = { part: "A", name: "프론트 담당", branch: "front" };
 const voters = parseVoters("A=111111111111111111, B=222222222222222222,C=333333333333333333");
 
 test("PR 본문 상태 기록을 쓰고 다시 읽는다", () => {
@@ -67,7 +67,7 @@ test("같은 커밋은 다시 심사하지 않되, 만료 · 취소 · 실패는
 });
 
 test("심사 결과 JSON: 코드 블록도 받아 주고, 막는 이유가 있으면 보류로", () => {
-  const raw = '```json\n{"reviews":[{"branch":"eunseo","sha":"s1","verdict":"merge","summary":"ok","wps":["W1-9"],"risks":[],"blockers":["점수 노출"]}]}\n```';
+  const raw = '```json\n{"reviews":[{"branch":"front","sha":"s1","verdict":"merge","summary":"ok","wps":["W1-9"],"risks":[],"blockers":["점수 노출"]}]}\n```';
   const [r] = parseReviews(raw);
   assert.equal(r.verdict, "merge");
   assert.equal(normalizeReview(r).verdict, "hold");
@@ -85,8 +85,8 @@ function candidate(patchLen: number): Candidate {
       aheadBy: 2,
       behindBy: 1,
       commits: [
-        { sha: "aaaaaaa1", message: "W1-9: 손님 홈", author: "eunseo" },
-        { sha: "bbbbbbb2", message: "W1-9: 완료 — 폰 확인\n\n본문", author: "eunseo" },
+        { sha: "aaaaaaa1", message: "W1-9: 손님 홈", author: "front" },
+        { sha: "bbbbbbb2", message: "W1-9: 완료 — 폰 확인\n\n본문", author: "front" },
       ],
       files: [
         { filename: "apps/web/src/home.tsx", status: "modified", additions: 10, deletions: 2, patch: "+```\n" + "x".repeat(patchLen) },
@@ -103,21 +103,21 @@ test("심사 요청문: diff 길이 제한 · 코드 블록 깨짐 방지 · 동
   assert.equal(block.match(/```/g)?.length, 2, "diff 안의 ``` 는 바뀜");
   const desc = buildJudgeDescription("o/r", "main", [candidate(10)], new Date("2026-12-19T04:00:00+09:00"), { freeze: "CP3 코드 동결" });
   assert.match(desc, /동결 기간/);
-  assert.match(desc, /eunseo/);
+  assert.match(desc, /front/);
   assert.match(desc, /merge-review\.json/);
 });
 
 test("투표 임베드는 디스코드 길이 제한 안", () => {
   const e = voteEmbed(
     candidate(10),
-    { branch: "eunseo", sha: "s", verdict: "merge", summary: "가".repeat(5000), wps: ["W1-9"], risks: ["r".repeat(500)], blockers: [] },
+    { branch: "front", sha: "s", verdict: "merge", summary: "가".repeat(5000), wps: ["W1-9"], risks: ["r".repeat(500)], blockers: [] },
     voters,
     new Date("2026-12-17T13:00:00+09:00"),
     [A],
   );
   assert.ok(e.title.length <= 256);
   assert.ok(e.description.length <= 4096);
-  assert.match(e.description, /A 박은서/);
+  assert.match(e.description, /A 프론트 담당/);
   assert.match(e.description, /<@222222222222222222>/, "team.json에 없는 파트는 멘션 형식");
   assert.match(e.description, /CI\*\* 통과/);
 });

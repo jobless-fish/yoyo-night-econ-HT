@@ -6,7 +6,7 @@ export type PartId = (typeof PART_IDS)[number];
 
 export interface Part {
   id: PartId;
-  name: string; // 박은서
+  name: string; // 프론트 담당
   role: string; // 프론트엔드
 }
 
@@ -75,7 +75,7 @@ export function parseWbs(markdown: string): Wbs {
     if (!line.startsWith("|")) continue;
     const c = cells(line);
 
-    // 1-1 역할 표: | A **박은서** · 프론트엔드 | ...
+    // 1-1 역할 표: | A **프론트 담당** · 프론트엔드 | ...
     const role = c[0]?.match(/^([A-E])\s+\*\*(.+?)\*\*\s*·\s*(.+)$/);
     if (role && !parts.some((p) => p.id === role[1])) {
       parts.push({ id: role[1] as PartId, name: role[2].trim(), role: stripMd(role[3]) });

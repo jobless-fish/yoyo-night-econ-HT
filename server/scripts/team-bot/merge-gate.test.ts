@@ -9,8 +9,8 @@ const IDS = { A: "111111111111111111", B: "222222222222222222" };
 const team: TeamConfig = {
   mainBranch: "main",
   members: [
-    { part: "A", name: "박은서", branch: "eunseo" },
-    { part: "B", name: "김형준", branch: "hyungjun" },
+    { part: "A", name: "프론트 담당", branch: "front" },
+    { part: "B", name: "백엔드 담당", branch: "back" },
   ],
   vote: { expireHours: 3, remindAfterHours: 1, label: "merge-vote" },
   freezeAfter: "CP3",
@@ -28,8 +28,8 @@ interface Pr {
 }
 
 class Fake {
-  branches: Record<string, string> = { main: "m0", eunseo: "e1", hyungjun: "h1" };
-  ahead: Record<string, number> = { eunseo: 2, hyungjun: 0 };
+  branches: Record<string, string> = { main: "m0", front: "e1", back: "h1" };
+  ahead: Record<string, number> = { front: 2, back: 0 };
   checks: Record<string, { name: string; status: string; conclusion: string | null }[]> = {};
   prs: Pr[] = [];
   comments: { n: number; body: string }[] = [];
@@ -164,7 +164,7 @@ const mergeReview = async (cands: { member: { branch: string }; sha: string }[])
 test("심사 → 투표 → 전원 ✅ → 병합", async () => {
   const lines = await judge(ctx("2026-12-17T12:00:00+09:00"), { cfg: {}, review: mergeReview });
   assert.equal(lines.find((l) => l.member.part === "B")?.status, "main에 넣을 새 커밋 없음");
-  assert.equal(fake.prs.length, 1, "eunseo PR을 만듦");
+  assert.equal(fake.prs.length, 1, "front PR을 만듦");
   const pr = fake.prs[0];
   const st = readState(pr.body)!;
   assert.equal(st.verdict, "vote");
@@ -196,7 +196,7 @@ test("심사 → 투표 → 전원 ✅ → 병합", async () => {
 test("투표 중 새 커밋이 오면 취소하고, 다음 심사에서 새 커밋으로 다시 투표", async () => {
   await judge(ctx("2026-12-17T12:00:00+09:00"), { cfg: {}, review: mergeReview });
   const pr = fake.prs[0];
-  fake.branches.eunseo = "e2";
+  fake.branches.front = "e2";
   pr.sha = "e2";
   fake.reactions[readState(pr.body)!.messageId!] = { "✅": [IDS.A, IDS.B] };
   await tally(ctx("2026-12-17T12:10:00+09:00"));
@@ -271,7 +271,7 @@ test("GitHub가 병합을 거절하면 실패로 기록하고 주인을 부름",
 });
 
 test("DRY_RUN은 아무것도 쓰지 않음", async () => {
-  fake.prs.push({ number: 1, head: "eunseo", sha: "e1", body: writeState("", { sha: "e1", verdict: "vote", at: "2026-12-17T03:00:00Z", channelId: "c1", messageId: "m1" }), labels: ["merge-vote"], state: "open", mergeable: true });
+  fake.prs.push({ number: 1, head: "front", sha: "e1", body: writeState("", { sha: "e1", verdict: "vote", at: "2026-12-17T03:00:00Z", channelId: "c1", messageId: "m1" }), labels: ["merge-vote"], state: "open", mergeable: true });
   fake.reactions.m1 = { "✅": [IDS.A, IDS.B] };
   const before = fake.prs[0].body;
   const out = await tally(ctx("2026-12-17T12:10:00+09:00", { dryRun: true }));
@@ -293,7 +293,7 @@ test("병합 마감(제출 전) 이후에는 전원 ✅여도 병합하지 않�
   assert.deepEqual(pr.labels, []);
 
   let calls = 0;
-  fake.branches.eunseo = "e9";
+  fake.branches.front = "e9";
   pr.sha = "e9";
   const lines = await judge(ctx("2026-12-19T06:07:00+09:00", { team: late }), {
     cfg: {},

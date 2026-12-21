@@ -27,7 +27,7 @@
 30분마다 ─▶ progress.yml ─▶ 커밋 메시지의 WP ID + docs/progress.json ─▶ 웹후크 📊
 ```
 
-- 봇이 브랜치마다 PR `[병합] A 박은서 · a-frontend → main`을 하나 만들어 상태를 기록합니다(본문 끝 `<!-- merge-gate … -->`). 이 PR은 닫지 말고 브랜치에 계속 push하세요. 병합된 뒤 새 커밋이 오면 새 PR이 열립니다.
+- 봇이 브랜치마다 PR `[병합] A · a-frontend → main`을 하나 만들어 상태를 기록합니다(본문 끝 `<!-- merge-gate … -->`). 이 PR은 닫지 말고 브랜치에 계속 push하세요. 병합된 뒤 새 커밋이 오면 새 PR이 열립니다.
 - 디스코드 웹후크 URL · 봇 토큰은 Actions만 알고, Claude 에이전트는 모릅니다. 에이전트는 결과 파일만 쓰고 전송 · 병합은 Actions가 합니다.
 
 ## 0. 준비물

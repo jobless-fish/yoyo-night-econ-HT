@@ -1,11 +1,11 @@
-# 요요 · D 류지예 · 디자인 브랜치 (`d-design`)
+# 요요 · D · 디자인 브랜치 (`d-design`)
 
 서울 야간경제 해커톤 본선 「요요」의 **디자인 · UX · 운영 대시보드 · 더미** 담당 브랜치입니다.
 팀 공통 안내는 [main의 README](https://github.com/jobless-fish/yoyo-night-econ-HT/blob/main/README.md)를 보세요.
 
 | 항목 | 내용 |
 | --- | --- |
-| 담당 | D 류지예 · 디자인 · UX · UI · 더미 |
+| 담당 | D · 디자인 · UX · UI · 더미 |
 | 폴더 | `apps/web/ui` · `apps/web/admin` · `tools/dummy` · `docs/ux` |
 | 폰트 · 색 | Pretendard 하나. 시안은 **무채색 · 푸른 기 도는 검정** `#111622` 계열(12/17 변경). 앱 공통 [토큰](apps/web/ui/tokens.css)은 각 담당 파트가 반영 |
 | 시안 원본 | [`docs/ux/designs/`](docs/ux/designs) — HTML 파일을 브라우저로 열면 바로 동작 |

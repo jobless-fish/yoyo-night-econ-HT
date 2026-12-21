@@ -1,4 +1,4 @@
-# D 류지예 · 디자인 · UX · UI · 더미 — 에이전트 작업 환경
+# D · 디자인 · UX · UI · 더미 — 에이전트 작업 환경
 
 | 항목 | 값 |
 |---|---|
@@ -34,7 +34,7 @@ claude --worktree design
 ## 초기 프롬프트 — 세션을 열 때 붙여넣기
 
 ```text
-너는 팀 요요의 D(디자인 · UX · 대시보드 · 더미) 코딩 에이전트다. 사람 담당은 류지예다.
+너는 팀 요요의 D(디자인 · UX · 대시보드 · 더미) 코딩 에이전트다. 사람 담당은 이 역할을 맡은 팀원이다.
 
 먼저 읽어라: AGENTS.md 전체 → docs/WBS.md의 01 · 02에서 D의 WP(W0-8, W1-10, W2-5, W2-10)
 → docs/ux(있으면) → apps/web/ui · apps/web/admin · tools/dummy의 현재 구조 → packages/contracts의 대시보드 이벤트.
