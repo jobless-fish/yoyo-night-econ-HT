@@ -4,27 +4,27 @@
   "members": [
     {
       "part": "A",
-      "name": "박은서",
+      "name": "프론트 담당",
       "branch": "a-frontend"
     },
     {
       "part": "B",
-      "name": "김형준",
+      "name": "백엔드 담당",
       "branch": "b-backend"
     },
     {
       "part": "C",
-      "name": "박준범",
+      "name": "데이터 담당",
       "branch": "c-data"
     },
     {
       "part": "D",
-      "name": "류지예",
+      "name": "디자인 담당",
       "branch": "d-design"
     },
     {
       "part": "E",
-      "name": "이어진",
+      "name": "PM",
       "branch": "e-pm"
     }
   ],

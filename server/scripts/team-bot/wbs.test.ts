@@ -12,7 +12,7 @@ test("docs/WBS.md에서 WP 34개(선택 1개 포함)와 역할 5개를 읽는다
   assert.equal(wps.filter((w) => w.optional).map((w) => w.id).join(), "W2-P1");
   assert.deepEqual(
     parts.map((p) => `${p.id}:${p.name}`),
-    ["A:박은서", "B:김형준", "C:박준범", "D:류지예", "E:이어진"],
+    ["A:프론트 담당", "B:백엔드 담당", "C:데이터 담당", "D:디자인 담당", "E:PM"],
   );
 });
 
