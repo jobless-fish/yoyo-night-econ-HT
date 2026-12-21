@@ -1,5 +1,8 @@
 # 요요 (Yoyo) · 밤에 비는 자리, 바로 찾는 자리
 
+> 🕹️ **[흐름 체험하기 → jobless-fish.github.io/yoyo-night-econ-HT/demo.html](https://jobless-fish.github.io/yoyo-night-econ-HT/demo.html)**
+> 손님 앱 · 사장님 화면 · 도커 콘솔을 한 화면에서. 설치 · 로그인 없이 브라우저 안 가상 서버로 매칭요청부터 착석 확인까지 직접 눌러 볼 수 있습니다.
+
 > 손님이 "지금 · 몇 명 · 몇 분 안"을 보내면, 걸어서 10분 안에 있는 골목 가게 사장님이 빈자리와 혜택을 바로 제안합니다.
 > 손님은 가게에 붙은 요요 QR을 찍어 도착을 인증하고, 사장님이 착석을 확인하면 혜택이 확정됩니다.
 
@@ -275,6 +278,19 @@ cd web && npm ci && npm run dev
 
 - 키가 없어도 실행됩니다. 지도는 OpenStreetMap으로, 공공데이터는 시연용 예시 값으로 대신 보여 줍니다.
 - `.env` · 키 · 인증서는 저장소에 올리지 않습니다. `.env.example`만 있습니다.
+
+### 흐름 체험 페이지 · 서버 없이 한 화면에서
+
+바로 보기: https://jobless-fish.github.io/yoyo-night-econ-HT/demo.html (GitHub Pages, `gh-pages` 브랜치)
+
+로컬에서는 `npm run dev`를 켠 뒤 `http://localhost:5173/demo.html`을 엽니다. 하위 경로에 올려도 동작합니다.
+
+- 왼쪽부터 **손님 앱** · **사장님 화면**(운영 대시보드 탭) · **도커 콘솔**이 한 화면에 나옵니다. 두 앱 화면은 배포 화면 그대로입니다.
+- 앱이 보내는 `/api` 요청은 서비스워커(`web/public/demo-sw.js`)가 받아, 브라우저 안에서 도는 실서버 코드 `jaricall.mjs`로 넘깁니다. EC2 서버로는 요청이 가지 않습니다.
+- 도커 콘솔은 실서버 `ops/watch-db.sh`와 같은 모양으로 `docker compose ps`와 `legacy_items`의 매칭요청 · 콜 행을 0.7초마다 다시 그립니다.
+- 체험 순서: 사장님 화면에서 매칭요청 보내기 → 손님 앱에서 시연 매장 고르기 → 위쪽 **가게 QR 찍기**로 도착 인증 → 사장님 화면에서 착석 확인. 단계마다 콘솔의 `status` · `step`이 바뀝니다.
+- 데이터는 이 탭 메모리에만 있고 **처음부터**를 누르거나 새로고침하면 사라집니다. 시연 가게 70곳과 봇은 실서버와 같은 `demo-stores.json`을 씁니다.
+- 서버 코드가 바뀌면 `cd web && node scripts/build-demo-server.mjs`로 브라우저용 사본을 다시 만듭니다. 바꾸는 것은 Node 전용 import 두 줄뿐입니다.
 
 ## 12. 팀 어진
 
