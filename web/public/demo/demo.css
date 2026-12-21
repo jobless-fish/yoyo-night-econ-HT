@@ -1,0 +1,69 @@
+:root{--bg:#F3F4F7;--ink:#14161C;--sub:#5B6170;--line:#DADDE5;--accent:#FF6A3D;--ok:#1F9D55;--term:#0E1116;--tink:#D7DCE4;--tdim:#7C8594}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+button{font:inherit;cursor:pointer}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+.top{display:flex;align-items:center;gap:16px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand img{border-radius:8px}
+.brand b{font-size:16px}
+.tag{font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.steps{display:flex;gap:6px;margin:0;padding:0;list-style:none;flex:1;min-width:0;flex-wrap:wrap}
+.steps li{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sub);background:var(--bg);border-radius:999px;padding:5px 10px 5px 6px;white-space:nowrap}
+.steps li i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:#fff;border:1px solid var(--line)}
+.steps li.now{color:var(--ink);background:#FFF0EA;outline:1px solid #FFC9B5}
+.steps li.now i{background:var(--accent);border-color:var(--accent);color:#fff}
+.steps li.done{color:var(--ok)}
+.steps li.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.ctl{display:flex;gap:6px}
+.ctl button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px}
+.ctl button:hover:not(:disabled){border-color:var(--ink)}
+.ctl button:disabled{opacity:.45;cursor:default}
+.ctl #qr:not(:disabled){background:var(--accent);border-color:var(--accent);color:#fff}
+
+.grid{flex:1;display:grid;grid-template-columns:minmax(300px,380px) minmax(420px,1fr) minmax(400px,580px);gap:12px;padding:12px;min-height:0}
+.pane{background:#fff;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.pane h2{margin:0;padding:9px 12px;font-size:13.5px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
+.pane h2 small,.pane h3 small{font-weight:400;color:var(--sub);font-size:12px}
+.tabs{display:flex;gap:4px}
+.tabs button{border:0;background:none;padding:2px 8px;border-radius:8px;font-weight:600;color:var(--sub)}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.fit{flex:1;position:relative;overflow:hidden;min-height:0}
+.fit[hidden]{display:none}
+.fit iframe{position:absolute;left:50%;top:0;border:0;background:#fff;transform-origin:top center}
+.guest .fit{background:#E9EBF0}
+.guest .fit iframe{border-radius:28px;box-shadow:0 0 0 8px #1B1E25;top:14px}
+
+.term{background:var(--term);border-color:#232832;color:var(--tink)}
+.term h2{border-color:#232832;color:#fff}
+.term h3{margin:0;padding:7px 12px 4px;font-size:12px;color:#9FE3B5;font-weight:600;border-top:1px solid #232832;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.term h3 small{color:var(--tdim);font-family:Pretendard,system-ui,sans-serif}
+.scr{margin:0;padding:8px 12px 10px;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;white-space:pre;overflow:auto}
+#watch{flex:0 0 auto;max-height:52%}
+#watch .p{color:#9FE3B5}
+#watch .dim{color:var(--tdim)}
+#watch .c{display:inline-block;white-space:pre;overflow:hidden;vertical-align:top}
+#watch .c.m{text-align:center}
+#watch .hot{background:#3A2A12;color:#FFD08A}
+.log{flex:0 0 auto;max-height:18%;color:#B9C2CF}
+.req{flex:1;min-height:60px;list-style:none;white-space:normal}
+.req li{display:grid;grid-template-columns:58px 52px 1fr 34px;gap:6px;padding:2px 0;border-bottom:1px dashed #1E232C}
+.req .t{color:var(--tdim)}
+.req .who{color:#8EC5FF}
+.req .who.owner{color:#FFB38A}
+.req .who.admin{color:#C9A6FF}
+.req .s{text-align:right;color:#9FE3B5}
+.req .s.e{color:#FF8A8A}
+.req .p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.foot{padding:0 16px 12px;color:var(--sub);font-size:12px}
+.boot{position:fixed;inset:0;display:grid;place-items:center;background:rgba(243,244,247,.92);font-size:15px;z-index:9}
+.boot[hidden]{display:none}
+.boot.err{color:#B42318}
+
+@media (max-width:1100px){
+  .grid{grid-template-columns:1fr;grid-auto-rows:minmax(560px,auto)}
+  .steps{order:3;flex-basis:100%}
+}

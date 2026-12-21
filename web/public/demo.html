@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>요요 흐름 체험 · 손님 앱 · 사장님 화면 · 도커 콘솔</title>
+<link rel="icon" href="/yoyo-icon.png">
+<link rel="stylesheet" href="/demo/demo.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="/yoyo-icon.png" alt="" width="28" height="28"><b>요요 흐름 체험</b>
+    <span class="tag">브라우저 안 가상 서버</span></div>
+  <ol class="steps" id="steps" aria-label="체험 순서"></ol>
+  <div class="ctl">
+    <button id="qr" type="button" disabled title="손님 폰 카메라로 가게에 붙은 요요 QR을 찍은 것처럼 손님 앱을 엽니다">가게 QR 찍기</button>
+    <button id="bot" type="button" title="시연 가게 봇을 한 번 돌립니다. 실서버는 1분마다 돌아요">시연 가게 봇</button>
+    <button id="reset" type="button">처음부터</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="pane guest" aria-label="손님 앱">
+    <h2>손님 앱 <small>/</small></h2>
+    <div class="fit" data-w="390" data-h="844"><iframe id="guest" title="손님 앱"></iframe></div>
+  </section>
+
+  <section class="pane owner" aria-label="사장님 화면과 운영 대시보드">
+    <h2><span class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="owner">사장님 화면 <small>/owner.html</small></button>
+      <button role="tab" aria-selected="false" data-tab="admin">운영 대시보드 <small>/admin.html</small></button>
+    </span></h2>
+    <div class="fit" data-w="960" data-tabpane="owner"><iframe id="owner" title="사장님 화면"></iframe></div>
+    <div class="fit" data-w="1180" data-tabpane="admin" hidden><iframe id="admin" title="운영 대시보드"></iframe></div>
+  </section>
+
+  <section class="pane term" aria-label="도커 콘솔">
+    <h2>도커 콘솔 <small>EC2 · yoyo 컴포즈 프로젝트 흉내</small></h2>
+    <pre id="watch" class="scr" aria-live="off"></pre>
+    <h3>$ docker compose logs -f app</h3>
+    <pre id="logs" class="scr log"></pre>
+    <h3>요청 흐름 <small>iframe → /api, 이 페이지가 따로 보여 주는 기록</small></h3>
+    <ol id="reqs" class="scr req"></ol>
+  </section>
+</main>
+
+<footer class="foot">
+  서버 코드는 실서버 <code>server/apps/server/src/legacy/jaricall.mjs</code>를 그대로 씁니다 · 저장소는 <code>legacy_items</code> 테이블을 이 탭 메모리로 흉내 냅니다 ·
+  EC2 서버로는 아무 요청도 가지 않습니다 · 공공데이터(<code>/api/open</code>)는 원래 주소로 가고, 안 되면 앱의 기본 값이 보입니다
+</footer>
+<div id="boot" class="boot">가상 서버를 켜는 중…</div>
+<script type="module" src="/demo/demo.js"></script>
+</body>
+</html>
